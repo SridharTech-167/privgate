@@ -1,0 +1,7 @@
+services:
+  privgate:
+    build: .
+    ports: ["8000:8000"]
+    env_file: [.env]
+    volumes: ["./data:/srv/data"]
+    environment: {PRIVGATE_VAULT_PATH: /srv/data/vault.db, PRIVGATE_AUDIT_PATH: /srv/data/audit.db}

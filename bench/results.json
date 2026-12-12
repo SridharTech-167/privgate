@@ -1,0 +1,70 @@
+[
+  {
+    "arm": "No redaction",
+    "recall": {
+      "name": 0.0,
+      "name_unseen": 0.0,
+      "email": 0.0,
+      "phone": 0.0,
+      "id": 0.0,
+      "name_seen": 0.0
+    },
+    "unique_match": 100.0,
+    "k_le_3": 100.0,
+    "detail_retained": 100.0,
+    "roundtrip": null,
+    "lat_mean_ms": 0.0,
+    "lat_p95_ms": 0.0
+  },
+  {
+    "arm": "Stock Presidio",
+    "recall": {
+      "name": 79.3,
+      "name_unseen": 72.9,
+      "email": 100.0,
+      "phone": 99.5,
+      "id": 52.5,
+      "name_seen": 86.2
+    },
+    "unique_match": 22.7,
+    "k_le_3": 53.0,
+    "detail_retained": 57.3,
+    "roundtrip": null,
+    "lat_mean_ms": 11.9,
+    "lat_p95_ms": 16.9
+  },
+  {
+    "arm": "PrivGate (date shift)",
+    "recall": {
+      "name": 84.0,
+      "name_unseen": 69.0,
+      "email": 100.0,
+      "phone": 100.0,
+      "id": 100.0,
+      "name_seen": 100.0
+    },
+    "unique_match": 94.7,
+    "k_le_3": 100.0,
+    "detail_retained": 65.8,
+    "roundtrip": 100.0,
+    "lat_mean_ms": 34.8,
+    "lat_p95_ms": 51.1
+  },
+  {
+    "arm": "PrivGate (month dates)",
+    "recall": {
+      "name": 84.0,
+      "name_unseen": 69.0,
+      "email": 100.0,
+      "phone": 100.0,
+      "id": 100.0,
+      "name_seen": 100.0
+    },
+    "unique_match": 8.7,
+    "k_le_3": 31.7,
+    "detail_retained": 52.5,
+    "roundtrip": 100.0,
+    "lat_mean_ms": 32.4,
+    "lat_p95_ms": 44.1
+  }
+]
