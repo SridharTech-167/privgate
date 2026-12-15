@@ -186,9 +186,9 @@ Open-source components: FastAPI, Uvicorn, Pydantic, Microsoft Presidio, spaCy an
 
 | Member | What they did |
 |---|---|
-| Sridhar V | Project lead. Idea and problem framing (Round 1), directed the build and set priorities, ran and tested the code, fixed setup issues, pushed the repository, deployed it on Render, and prepared the submission. |
-| Surya V | Team member, listed on the Round 1 submission. |
-| Thirumalaivasan N | Team member, listed on the Round 1 submission. |
+| Sridhar V — Team Leader | Led the end-to-end project lifecycle. Framed the core idea and problem statement (Round 1), set development priorities, directed the build, ran and tested the codebase, resolved setup and environment issues, pushed the repository to GitHub, deployed the live application on Render, and finalized the submission. |
+| Surya V — Team Member | Assisted with feature implementation, contributed to core module development, and supported functional testing during the build phase. |
+| Thirumalaivasan N — Team Member | Contributed to component development, assisted with integration, and helped review deliverables for the final submission. |
 
 ## Rights
 
