@@ -1,1368 +1,556 @@
 <!doctype html>
 <html lang="en">
-
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PrivGate: see what your AI provider receives</title>
-  <meta name="description"
-    content="A privacy-first gateway that removes direct identifiers and blurs the details that could still point to one person, before a request reaches an LLM.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap"
-    rel="stylesheet">
-  <style>
-    :root {
-      --paper: #F1F3F6;
-      --sheet: #FFFFFF;
-      --ink: #0E1A2B;
-      --ink2: #46566C;
-      --rule: #D5DBE4;
-      --rule2: #E8ECF1;
-      --bar: #0E1A2B;
-      --mark: #FFD84A;
-      --mark-soft: #FFF3BF;
-      --mark-ink: #5B4300;
-      --alarm: #C92F26;
-      --alarm-soft: #FBE3E0;
-      --safe: #0B7F6E;
-      --safe-soft: #D6F0EA;
-      --blue: #5B7DB1;
-      --serif: "Newsreader", Georgia, "Times New Roman", serif;
-      --sans: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    }
-
-    * {
-      box-sizing: border-box
-    }
-
-    html {
-      scroll-padding-top: 72px
-    }
-
-    body {
-      margin: 0;
-      background: var(--paper);
-      color: var(--ink);
-      font: 16px/1.55 var(--sans);
-      -webkit-font-smoothing: antialiased
-    }
-
-    a {
-      color: inherit
-    }
-
-    button,
-    select,
-    textarea {
-      font: inherit;
-      color: inherit
-    }
-
-    :focus-visible {
-      outline: 3px solid #1B5FD6;
-      outline-offset: 2px;
-      border-radius: 4px
-    }
-
-    .wrap {
-      max-width: 1240px;
-      margin: 0 auto;
-      padding: 0 20px
-    }
-
-    /* top bar */
-    header.top {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: rgba(241, 243, 246, .92);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--rule)
-    }
-
-    .top .wrap {
-      display: flex;
-      align-items: center;
-      gap: 24px;
-      height: 60px
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      font-size: 19px;
-      letter-spacing: -.01em;
-      text-decoration: none
-    }
-
-    .brand svg {
-      flex: none
-    }
-
-    nav[role=tablist] {
-      display: flex;
-      gap: 4px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      margin-left: auto
-    }
-
-    nav[role=tablist]::-webkit-scrollbar {
-      display: none
-    }
-
-    nav button {
-      border: 0;
-      background: none;
-      padding: 8px 14px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-weight: 500;
-      color: var(--ink2);
-      white-space: nowrap
-    }
-
-    nav button:hover {
-      background: #E4E8EE
-    }
-
-    nav button[aria-selected=true] {
-      background: var(--ink);
-      color: #fff
-    }
-
-    /* hero */
-    .hero {
-      padding: 40px 0 20px
-    }
-
-    h1 {
-      font: 500 clamp(34px, 5.2vw, 58px)/1.04 var(--serif);
-      letter-spacing: -.02em;
-      margin: 0 0 14px;
-      max-width: 16ch
-    }
-
-    .lede {
-      font-size: 18px;
-      color: var(--ink2);
-      max-width: 62ch;
-      margin: 0
-    }
-
-    .statusline {
-      display: flex;
-      gap: 18px;
-      flex-wrap: wrap;
-      margin-top: 16px;
-      font-size: 14px;
-      color: var(--ink2)
-    }
-
-    .statusline span {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px
-    }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--safe)
-    }
-
-    .dot.off {
-      background: #B7C0CC
-    }
-
-    /* controls */
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px 22px;
-      align-items: center;
-      margin: 26px 0 10px
-    }
-
-    .presets {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap
-    }
-
-    .preset {
-      border: 1px solid var(--rule);
-      background: var(--sheet);
-      border-radius: 999px;
-      padding: 7px 14px;
-      cursor: pointer;
-      font-weight: 500
-    }
-
-    .preset:hover {
-      border-color: var(--ink)
-    }
-
-    .preset[aria-pressed=true] {
-      background: var(--ink);
-      border-color: var(--ink);
-      color: #fff
-    }
-
-    .field {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 14px;
-      color: var(--ink2)
-    }
-
-    .seg {
-      display: inline-flex;
-      border: 1px solid var(--rule);
-      border-radius: 9px;
-      background: var(--sheet);
-      overflow: hidden
-    }
-
-    .seg button {
-      border: 0;
-      background: none;
-      padding: 7px 12px;
-      cursor: pointer;
-      font-weight: 500;
-      color: var(--ink2)
-    }
-
-    .seg button[aria-pressed=true] {
-      background: var(--ink);
-      color: #fff
-    }
-
-    select {
-      border: 1px solid var(--rule);
-      background: var(--sheet);
-      border-radius: 9px;
-      padding: 7px 10px
-    }
-
-    .run {
-      margin-left: auto;
-      border: 0;
-      background: var(--ink);
-      color: #fff;
-      border-radius: 10px;
-      padding: 11px 22px;
-      font-weight: 600;
-      cursor: pointer;
-      min-width: 190px
-    }
-
-    .run:hover {
-      background: #1B2E49
-    }
-
-    .run[disabled] {
-      opacity: .6;
-      cursor: progress
-    }
-
-    .legend {
-      display: flex;
-      gap: 18px;
-      flex-wrap: wrap;
-      font-size: 14px;
-      color: var(--ink2);
-      margin: 2px 0 18px
-    }
-
-    .legend i {
-      display: inline-block;
-      width: 14px;
-      height: 14px;
-      border-radius: 3px;
-      vertical-align: -2px;
-      margin-right: 6px
-    }
-
-    /* pipeline strip */
-    .stages {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 0;
-      margin: 6px 0 22px;
-      border: 1px solid var(--rule);
-      border-radius: 12px;
-      background: var(--sheet);
-      overflow: hidden
-    }
-
-    .stage {
-      padding: 10px 12px;
-      border-right: 1px solid var(--rule2);
-      min-height: 62px;
-      transition: background .25s
-    }
-
-    .stage:last-child {
-      border-right: 0
-    }
-
-    .stage b {
-      display: block;
-      font-weight: 600;
-      font-size: 14px
-    }
-
-    .stage small {
-      color: var(--ink2);
-      font-size: 12.5px
-    }
-
-    .stage.on {
-      background: var(--mark-soft)
-    }
-
-    .stage.done {
-      background: #fff
-    }
-
-    .stage.done b::after {
-      content: " \2713";
-      color: var(--safe)
-    }
-
-    /* sheets */
-    .sheets {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 18px;
-      align-items: start
-    }
-
-    .sheet {
-      background: var(--sheet);
-      border: 1px solid var(--rule);
-      border-radius: 4px;
-      box-shadow: 0 1px 0 var(--rule), 0 12px 30px -18px rgba(14, 26, 43, .35);
-      padding: 20px 22px 18px;
-      min-height: 260px;
-      position: relative
-    }
-
-    .sheet h2 {
-      font: 600 17px/1.2 var(--sans);
-      margin: 0 0 2px
-    }
-
-    .sheet .cap {
-      font-size: 13.5px;
-      color: var(--ink2);
-      margin: 0 0 14px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--rule2)
-    }
-
-    .doc {
-      font: 400 18px/1.75 var(--serif);
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      min-height: 120px
-    }
-
-    textarea.doc {
-      width: 100%;
-      min-height: 170px;
-      border: 1px dashed var(--rule);
-      border-radius: 6px;
-      padding: 10px;
-      background: #FBFCFD;
-      resize: vertical
-    }
-
-    mark {
-      background: none;
-      color: inherit;
-      border-radius: 3px;
-      padding: 1px 2px
-    }
-
-    mark.d {
-      background: var(--alarm-soft);
-      box-shadow: inset 0 -2px 0 var(--alarm)
-    }
-
-    mark.i {
-      background: var(--mark-soft);
-      box-shadow: inset 0 -2px 0 var(--mark)
-    }
-
-    mark.r {
-      background: var(--safe-soft);
-      box-shadow: inset 0 -2px 0 var(--safe)
-    }
-
-    .bar {
-      display: inline-block;
-      background: var(--bar);
-      color: #fff;
-      font: 600 13px/1.5 var(--sans);
-      padding: 0 9px;
-      border-radius: 3px;
-      margin: 0 1px;
-      vertical-align: 1px;
-      letter-spacing: .01em
-    }
-
-    .chip {
-      display: inline-block;
-      background: var(--mark);
-      color: var(--mark-ink);
-      font: 600 14px/1.5 var(--sans);
-      padding: 0 8px;
-      border-radius: 3px;
-      margin: 0 1px;
-      vertical-align: 1px
-    }
-
-    .chip i {
-      font-style: normal;
-      font-weight: 500;
-      opacity: .75;
-      margin-right: 5px
-    }
-
-    .sheet .edit {
-      position: absolute;
-      right: 16px;
-      top: 16px;
-      border: 1px solid var(--rule);
-      background: #fff;
-      border-radius: 8px;
-      padding: 4px 10px;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 500
-    }
-
-    .empty {
-      color: var(--ink2);
-      font: italic 17px/1.6 var(--serif)
-    }
-
-    .sweep .bar,
-    .sweep .chip {
-      animation: sweep .55s cubic-bezier(.2, .7, .2, 1) both;
-      animation-delay: calc(var(--n, 0)*90ms)
-    }
-
-    @keyframes sweep {
-      from {
-        clip-path: inset(0 100% 0 0)
-      }
-
-      to {
-        clip-path: inset(0 0 0 0)
-      }
-    }
-
-    @media (prefers-reduced-motion:reduce) {
-
-      .sweep .bar,
-      .sweep .chip {
-        animation: none
-      }
-
-      .stage {
-        transition: none
-      }
-    }
-
-    /* results */
-    .results {
-      display: grid;
-      grid-template-columns: minmax(280px, 380px) 1fr;
-      gap: 18px;
-      margin: 22px 0 40px
-    }
-
-    .panel {
-      background: var(--sheet);
-      border: 1px solid var(--rule);
-      border-radius: 12px;
-      padding: 20px 22px
-    }
-
-    .panel h3 {
-      font: 600 17px/1.2 var(--sans);
-      margin: 0 0 4px
-    }
-
-    .panel p.sub {
-      margin: 0 0 16px;
-      font-size: 14px;
-      color: var(--ink2)
-    }
-
-    .meter {
-      margin: 14px 0
-    }
-
-    .meter .row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 14px;
-      font-weight: 500;
-      margin-bottom: 5px
-    }
-
-    .track {
-      height: 14px;
-      background: var(--rule2);
-      border-radius: 7px;
-      overflow: hidden
-    }
-
-    .fill {
-      height: 100%;
-      border-radius: 7px;
-      width: 0;
-      transition: width .9s cubic-bezier(.2, .7, .2, 1)
-    }
-
-    .fill.before {
-      background: var(--alarm)
-    }
-
-    .fill.after {
-      background: var(--safe)
-    }
-
-    .drop {
-      font: 500 34px/1 var(--serif);
-      margin: 16px 0 2px
-    }
-
-    .flag {
-      margin-top: 12px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      font-size: 14px;
-      background: var(--alarm-soft)
-    }
-
-    .flag.ok {
-      background: var(--safe-soft)
-    }
-
-    table {
-      border-collapse: collapse;
-      width: 100%;
-      font-size: 14.5px
-    }
-
-    th {
-      text-align: left;
-      font-weight: 600;
-      color: var(--ink2);
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--rule)
-    }
-
-    td {
-      padding: 9px 10px;
-      border-bottom: 1px solid var(--rule2);
-      vertical-align: top
-    }
-
-    td.num,
-    th.num {
-      text-align: right;
-      font-variant-numeric: tabular-nums
-    }
-
-    .tablewrap {
-      overflow-x: auto
-    }
-
-    .tag {
-      display: inline-block;
-      border-radius: 999px;
-      padding: 1px 9px;
-      font-size: 12.5px;
-      font-weight: 600
-    }
-
-    .tag.d {
-      background: var(--alarm-soft);
-      color: #8E1E17
-    }
-
-    .tag.i {
-      background: var(--mark-soft);
-      color: var(--mark-ink)
-    }
-
-    .tag.built {
-      background: var(--safe-soft);
-      color: #075E51
-    }
-
-    .tag.partial {
-      background: var(--mark-soft);
-      color: var(--mark-ink)
-    }
-
-    .tag.plan {
-      background: #E4E8EE;
-      color: var(--ink2)
-    }
-
-    code,
-    .mono {
-      font-family: var(--mono);
-      font-size: 13px
-    }
-
-    .err {
-      margin: 14px 0;
-      padding: 12px 14px;
-      border-radius: 10px;
-      background: var(--alarm-soft);
-      border: 1px solid #F0B8B2
-    }
-
-    /* sections for other tabs */
-    section.tab {
-      display: none;
-      padding: 34px 0 60px
-    }
-
-    section.tab.on {
-      display: block
-    }
-
-    h2.big {
-      font: 500 clamp(28px, 3.6vw, 40px)/1.1 var(--serif);
-      letter-spacing: -.015em;
-      margin: 0 0 10px;
-      max-width: 24ch
-    }
-
-    .grid2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 18px
-    }
-
-    .grid4 {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 18px
-    }
-
-    .finding {
-      font: 400 20px/1.5 var(--serif);
-      margin: 0 0 8px;
-      max-width: 70ch
-    }
-
-    .finding strong {
-      font-weight: 600
-    }
-
-    .bars .arm {
-      display: grid;
-      grid-template-columns: 150px 1fr 56px;
-      align-items: center;
-      gap: 10px;
-      margin: 7px 0;
-      font-size: 14px
-    }
-
-    .bars .bar2 {
-      height: 16px;
-      border-radius: 4px;
-      background: var(--rule2);
-      overflow: hidden
-    }
-
-    .bars .bar2 span {
-      display: block;
-      height: 100%;
-      border-radius: 4px
-    }
-
-    .bars .val {
-      font-weight: 600;
-      text-align: right;
-      font-variant-numeric: tabular-nums
-    }
-
-    .note {
-      font-size: 14px;
-      color: var(--ink2);
-      max-width: 80ch
-    }
-
-    pre.cmd {
-      background: var(--ink);
-      color: #E8EEF7;
-      border-radius: 10px;
-      padding: 14px 16px;
-      overflow-x: auto;
-      font: 13px/1.6 var(--mono);
-      margin: 10px 0
-    }
-
-    .chain {
-      display: flex;
-      flex-direction: column;
-      gap: 0
-    }
-
-    .block {
-      display: grid;
-      grid-template-columns: 44px 1fr;
-      gap: 10px;
-      position: relative;
-      padding-bottom: 12px
-    }
-
-    .block::before {
-      content: "";
-      position: absolute;
-      left: 21px;
-      top: 30px;
-      bottom: -4px;
-      width: 2px;
-      background: var(--rule)
-    }
-
-    .block:last-child::before {
-      display: none
-    }
-
-    .block .n {
-      width: 44px;
-      height: 30px;
-      border-radius: 8px;
-      background: var(--ink);
-      color: #fff;
-      display: grid;
-      place-items: center;
-      font-weight: 600;
-      font-size: 13px
-    }
-
-    .block .b {
-      background: var(--sheet);
-      border: 1px solid var(--rule);
-      border-radius: 10px;
-      padding: 9px 12px;
-      font-size: 14px
-    }
-
-    .block .b .h {
-      color: var(--ink2);
-      margin-top: 3px
-    }
-
-    .verify {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-      flex-wrap: wrap;
-      margin: 10px 0 18px
-    }
-
-    .btn2 {
-      border: 1px solid var(--ink);
-      background: #fff;
-      border-radius: 9px;
-      padding: 8px 16px;
-      font-weight: 600;
-      cursor: pointer
-    }
-
-    .btn2:hover {
-      background: var(--ink);
-      color: #fff
-    }
-
-    svg text {
-      font-family: var(--sans)
-    }
-
-    footer {
-      border-top: 1px solid var(--rule);
-      padding: 22px 0 40px;
-      color: var(--ink2);
-      font-size: 14px
-    }
-
-    @media (max-width:1020px) {
-      .sheets {
-        grid-template-columns: 1fr
-      }
-
-      .results {
-        grid-template-columns: 1fr
-      }
-
-      .stages {
-        grid-template-columns: repeat(2, 1fr)
-      }
-
-      .stage {
-        border-bottom: 1px solid var(--rule2)
-      }
-
-      .grid2,
-      .grid4 {
-        grid-template-columns: 1fr
-      }
-
-      .run {
-        margin-left: 0;
-        width: 100%
-      }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PrivGate: see what your AI provider receives</title>
+<meta name="description" content="A privacy-first gateway that removes direct identifiers and blurs the details that could still point to one person, before a request reaches an LLM.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F1F3F6; --sheet:#FFFFFF; --ink:#0E1A2B; --ink2:#46566C; --rule:#D5DBE4; --rule2:#E8ECF1;
+  --bar:#0E1A2B; --mark:#FFD84A; --mark-soft:#FFF3BF; --mark-ink:#5B4300;
+  --alarm:#C92F26; --alarm-soft:#FBE3E0; --safe:#0B7F6E; --safe-soft:#D6F0EA; --blue:#5B7DB1;
+  --serif:"Newsreader",Georgia,"Times New Roman",serif;
+  --sans:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #1B5FD6;outline-offset:2px;border-radius:4px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+
+/* top bar */
+header.top{position:sticky;top:0;z-index:20;background:rgba(241,243,246,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
+.top .wrap{display:flex;align-items:center;gap:24px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;letter-spacing:-.01em;text-decoration:none}
+.brand svg{flex:none}
+nav[role=tablist]{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-left:auto}
+nav[role=tablist]::-webkit-scrollbar{display:none}
+nav button{border:0;background:none;padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:500;color:var(--ink2);white-space:nowrap}
+nav button:hover{background:#E4E8EE}
+nav button[aria-selected=true]{background:var(--ink);color:#fff}
+
+/* hero */
+.hero{padding:40px 0 20px}
+h1{font:500 clamp(34px,5.2vw,58px)/1.04 var(--serif);letter-spacing:-.02em;margin:0 0 14px;max-width:16ch}
+.lede{font-size:18px;color:var(--ink2);max-width:62ch;margin:0}
+.statusline{display:flex;gap:18px;flex-wrap:wrap;margin-top:16px;font-size:14px;color:var(--ink2)}
+.statusline span{display:inline-flex;align-items:center;gap:7px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--safe)}
+.dot.off{background:#B7C0CC}
+
+/* controls */
+.controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin:26px 0 10px}
+.presets{display:flex;gap:8px;flex-wrap:wrap}
+.preset{border:1px solid var(--rule);background:var(--sheet);border-radius:999px;padding:7px 14px;cursor:pointer;font-weight:500}
+.preset:hover{border-color:var(--ink)}
+.preset[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.field{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink2)}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:9px;background:var(--sheet);overflow:hidden}
+.seg button{border:0;background:none;padding:7px 12px;cursor:pointer;font-weight:500;color:var(--ink2)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+select{border:1px solid var(--rule);background:var(--sheet);border-radius:9px;padding:7px 10px}
+.run{margin-left:auto;border:0;background:var(--ink);color:#fff;border-radius:10px;padding:11px 22px;font-weight:600;cursor:pointer;min-width:190px}
+.run:hover{background:#1B2E49}
+.run[disabled]{opacity:.6;cursor:progress}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--ink2);margin:2px 0 18px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+
+/* pipeline strip */
+.stages{display:grid;grid-template-columns:repeat(7,1fr);gap:0;margin:6px 0 22px;border:1px solid var(--rule);border-radius:12px;background:var(--sheet);overflow:hidden}
+.stage{padding:10px 12px;border-right:1px solid var(--rule2);min-height:62px;transition:background .25s}
+.stage:last-child{border-right:0}
+.stage b{display:block;font-weight:600;font-size:14px}
+.stage small{color:var(--ink2);font-size:12.5px}
+.stage.on{background:var(--mark-soft)}
+.stage.done{background:#fff}
+.stage.done b::after{content:" \2713";color:var(--safe)}
+
+/* sheets */
+.sheets{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:start}
+.sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:4px;box-shadow:0 1px 0 var(--rule),0 12px 30px -18px rgba(14,26,43,.35);padding:20px 22px 18px;min-height:260px;position:relative}
+.sheet h2{font:600 17px/1.2 var(--sans);margin:0 0 2px}
+.sheet .cap{font-size:13.5px;color:var(--ink2);margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--rule2)}
+.doc{font:400 18px/1.75 var(--serif);white-space:pre-wrap;overflow-wrap:anywhere;min-height:120px}
+textarea.doc{width:100%;min-height:170px;border:1px dashed var(--rule);border-radius:6px;padding:10px;background:#FBFCFD;resize:vertical}
+textarea.doc.json,.doc.json{font:13.5px/1.65 var(--mono)}
+mark{background:none;color:inherit;border-radius:3px;padding:1px 2px}
+mark.d{background:var(--alarm-soft);box-shadow:inset 0 -2px 0 var(--alarm)}
+mark.i{background:var(--mark-soft);box-shadow:inset 0 -2px 0 var(--mark)}
+mark.r{background:var(--safe-soft);box-shadow:inset 0 -2px 0 var(--safe)}
+.bar{display:inline-block;background:var(--bar);color:#fff;font:600 13px/1.5 var(--sans);padding:0 9px;border-radius:3px;margin:0 1px;vertical-align:1px;letter-spacing:.01em}
+.chip{display:inline-block;background:var(--mark);color:var(--mark-ink);font:600 14px/1.5 var(--sans);padding:0 8px;border-radius:3px;margin:0 1px;vertical-align:1px}
+.chip i{font-style:normal;font-weight:500;opacity:.75;margin-right:5px}
+.sheet .edit{position:absolute;right:16px;top:16px;border:1px solid var(--rule);background:#fff;border-radius:8px;padding:4px 10px;cursor:pointer;font-size:13px;font-weight:500}
+.empty{color:var(--ink2);font:italic 17px/1.6 var(--serif)}
+.sweep .bar,.sweep .chip{animation:sweep .55s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--n,0)*90ms)}
+@keyframes sweep{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@media (prefers-reduced-motion:reduce){.sweep .bar,.sweep .chip{animation:none}.stage{transition:none}}
+
+/* results */
+.results{display:grid;grid-template-columns:minmax(280px,380px) 1fr;gap:18px;margin:22px 0 40px}
+.panel{background:var(--sheet);border:1px solid var(--rule);border-radius:12px;padding:20px 22px}
+.panel h3{font:600 17px/1.2 var(--sans);margin:0 0 4px}
+.panel p.sub{margin:0 0 16px;font-size:14px;color:var(--ink2)}
+.meter{margin:14px 0}
+.meter .row{display:flex;justify-content:space-between;font-size:14px;font-weight:500;margin-bottom:5px}
+.track{height:14px;background:var(--rule2);border-radius:7px;overflow:hidden}
+.fill{height:100%;border-radius:7px;width:0;transition:width .9s cubic-bezier(.2,.7,.2,1)}
+.fill.before{background:var(--alarm)}.fill.after{background:var(--safe)}
+.drop{font:500 34px/1 var(--serif);margin:16px 0 2px}
+.flag{margin-top:12px;padding:10px 12px;border-radius:8px;font-size:14px;background:var(--alarm-soft)}
+.flag.ok{background:var(--safe-soft)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th{text-align:left;font-weight:600;color:var(--ink2);padding:8px 10px;border-bottom:1px solid var(--rule)}
+td{padding:9px 10px;border-bottom:1px solid var(--rule2);vertical-align:top}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tablewrap{overflow-x:auto}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12.5px;font-weight:600}
+.tag.d{background:var(--alarm-soft);color:#8E1E17}.tag.i{background:var(--mark-soft);color:var(--mark-ink)}
+.tag.built{background:var(--safe-soft);color:#075E51}.tag.partial{background:var(--mark-soft);color:var(--mark-ink)}.tag.plan{background:#E4E8EE;color:var(--ink2)}
+code,.mono{font-family:var(--mono);font-size:13px}
+.err{margin:14px 0;padding:12px 14px;border-radius:10px;background:var(--alarm-soft);border:1px solid #F0B8B2}
+
+/* sections for other tabs */
+section.tab{display:none;padding:34px 0 60px}
+section.tab.on{display:block}
+h2.big{font:500 clamp(28px,3.6vw,40px)/1.1 var(--serif);letter-spacing:-.015em;margin:0 0 10px;max-width:24ch}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.finding{font:400 20px/1.5 var(--serif);margin:0 0 8px;max-width:70ch}
+.finding strong{font-weight:600}
+.bars .arm{display:grid;grid-template-columns:150px 1fr 56px;align-items:center;gap:10px;margin:7px 0;font-size:14px}
+.bars .bar2{height:16px;border-radius:4px;background:var(--rule2);overflow:hidden}
+.bars .bar2 span{display:block;height:100%;border-radius:4px}
+.bars .val{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:14px;color:var(--ink2);max-width:80ch}
+pre.cmd{background:var(--ink);color:#E8EEF7;border-radius:10px;padding:14px 16px;overflow-x:auto;font:13px/1.6 var(--mono);margin:10px 0}
+.chain{display:flex;flex-direction:column;gap:0}
+.block{display:grid;grid-template-columns:44px 1fr;gap:10px;position:relative;padding-bottom:12px}
+.block::before{content:"";position:absolute;left:21px;top:30px;bottom:-4px;width:2px;background:var(--rule)}
+.block:last-child::before{display:none}
+.block .n{width:44px;height:30px;border-radius:8px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:600;font-size:13px}
+.block .b{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:9px 12px;font-size:14px}
+.block .b .h{color:var(--ink2);margin-top:3px}
+.verify{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0 18px}
+.btn2{border:1px solid var(--ink);background:#fff;border-radius:9px;padding:8px 16px;font-weight:600;cursor:pointer}
+.btn2:hover{background:var(--ink);color:#fff}
+svg text{font-family:var(--sans)}
+footer{border-top:1px solid var(--rule);padding:22px 0 40px;color:var(--ink2);font-size:14px}
+
+@media (max-width:1020px){
+  .sheets{grid-template-columns:1fr}
+  .results{grid-template-columns:1fr}
+  .stages{grid-template-columns:repeat(2,1fr)}
+  .stage{border-bottom:1px solid var(--rule2)}
+  .grid2,.grid4{grid-template-columns:1fr}
+  .run{margin-left:0;width:100%}
+}
+</style>
 </head>
-
 <body>
-  <header class="top">
-    <div class="wrap">
-      <a class="brand" href="#live" aria-label="PrivGate home">
-        <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
-          <rect x="4" y="2" width="22" height="26" rx="3" fill="#fff" stroke="#0E1A2B" stroke-width="2" />
-          <rect x="8" y="8" width="14" height="4" rx="1" fill="#0E1A2B" />
-          <rect x="8" y="15" width="10" height="4" rx="1" fill="#FFD84A" />
-          <rect x="8" y="22" width="14" height="2" rx="1" fill="#D5DBE4" />
-        </svg>
-        PrivGate
-      </a>
-      <nav role="tablist" aria-label="Sections">
-        <button role="tab" data-tab="live" aria-selected="true">Live demo</button>
-        <button role="tab" data-tab="evidence" aria-selected="false">Benchmark evidence</button>
-        <button role="tab" data-tab="security" aria-selected="false">Security and audit</button>
-        <button role="tab" data-tab="architecture" aria-selected="false">Architecture</button>
-      </nav>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#live" aria-label="PrivGate home">
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="4" y="2" width="22" height="26" rx="3" fill="#fff" stroke="#0E1A2B" stroke-width="2"/><rect x="8" y="8" width="14" height="4" rx="1" fill="#0E1A2B"/><rect x="8" y="15" width="10" height="4" rx="1" fill="#FFD84A"/><rect x="8" y="22" width="14" height="2" rx="1" fill="#D5DBE4"/></svg>
+    PrivGate
+  </a>
+  <nav role="tablist" aria-label="Sections">
+    <button role="tab" data-tab="live" aria-selected="true">Live demo</button>
+    <button role="tab" data-tab="evidence" aria-selected="false">Benchmark evidence</button>
+    <button role="tab" data-tab="security" aria-selected="false">Security and audit</button>
+    <button role="tab" data-tab="architecture" aria-selected="false">Architecture</button>
+  </nav>
+</div></header>
+
+<main class="wrap">
+<!-- LIVE -->
+<section class="tab on" id="tab-live" role="tabpanel" style="padding-top:0">
+  <div class="hero">
+    <h1>See exactly what your AI provider receives.</h1>
+    <p class="lede">Paste a request. PrivGate removes names and IDs, blurs the details that could still point to one person, sends only that version to the model, and puts the real values back into the answer.</p>
+    <div class="statusline" id="status"><span><i class="dot off"></i>Connecting to the gateway</span></div>
+  </div>
+
+  <div class="controls">
+    <div class="presets" id="presets" role="group" aria-label="Sample requests"></div>
+    <div class="field">Input
+      <div class="seg" id="imode" role="group" aria-label="Input type">
+        <button data-v="text" aria-pressed="true">Text</button>
+        <button data-v="json" aria-pressed="false" title="Structured data: values are redacted, keys are kept">JSON</button>
+      </div>
     </div>
-  </header>
-
-  <main class="wrap">
-    <!-- LIVE -->
-    <section class="tab on" id="tab-live" role="tabpanel" style="padding-top:0">
-      <div class="hero">
-        <h1>See exactly what your AI provider receives.</h1>
-        <p class="lede">Paste a request. PrivGate removes names and IDs, blurs the details that could still point to one
-          person, sends only that version to the model, and puts the real values back into the answer.</p>
-        <div class="statusline" id="status"><span><i class="dot off"></i>Connecting to the gateway</span></div>
+    <div class="field">Dates
+      <div class="seg" id="mode" role="group" aria-label="Date handling">
+        <button data-v="month" aria-pressed="true" title="Keep only the month">Month only</button>
+        <button data-v="shift" aria-pressed="false" title="Shift every date by the same hidden offset">Shifted</button>
       </div>
+    </div>
+    <label class="field" id="provfield">Model <select id="provider"><option value="mock">Demo model (no key needed)</option><option value="gemini">Gemini</option></select></label>
+    <button class="run" id="run">Send through PrivGate</button>
+  </div>
+  <div class="legend" aria-label="Legend">
+    <span><i style="background:var(--alarm-soft);box-shadow:inset 0 -2px 0 var(--alarm)"></i>Identifies a person directly</span>
+    <span><i style="background:var(--mark-soft);box-shadow:inset 0 -2px 0 var(--mark)"></i>Can point to someone when combined</span>
+    <span><i style="background:var(--bar)"></i>Replaced by a placeholder</span>
+    <span><i style="background:var(--safe-soft);box-shadow:inset 0 -2px 0 var(--safe)"></i>Real value restored</span>
+  </div>
+  <div id="error" role="alert"></div>
 
-      <div class="controls">
-        <div class="presets" id="presets" role="group" aria-label="Sample requests"></div>
-        <div class="field">Dates
-          <div class="seg" id="mode" role="group" aria-label="Date handling">
-            <button data-v="month" aria-pressed="true" title="Keep only the month">Month only</button>
-            <button data-v="shift" aria-pressed="false"
-              title="Shift every date by the same hidden offset">Shifted</button>
-          </div>
-        </div>
-        <label class="field">Model <select id="provider">
-            <option value="mock">Demo model (no key needed)</option>
-            <option value="gemini">Gemini</option>
-          </select></label>
-        <button class="run" id="run">Send through PrivGate</button>
-      </div>
-      <div class="legend" aria-label="Legend">
-        <span><i style="background:var(--alarm-soft);box-shadow:inset 0 -2px 0 var(--alarm)"></i>Identifies a person
-          directly</span>
-        <span><i style="background:var(--mark-soft);box-shadow:inset 0 -2px 0 var(--mark)"></i>Can point to someone when
-          combined</span>
-        <span><i style="background:var(--bar)"></i>Replaced by a placeholder</span>
-        <span><i style="background:var(--safe-soft);box-shadow:inset 0 -2px 0 var(--safe)"></i>Real value
-          restored</span>
-      </div>
-      <div id="error" role="alert"></div>
+  <div class="stages" id="stages" aria-label="Pipeline stages"></div>
 
-      <div class="stages" id="stages" aria-label="Pipeline stages"></div>
+  <div class="sheets" aria-live="polite">
+    <article class="sheet" id="s1">
+      <h2>Your request</h2><p class="cap">Stays on your side</p>
+      <textarea class="doc" id="input" aria-label="Request text" spellcheck="false"></textarea>
+      <div class="doc" id="annot" hidden></div>
+      <button class="edit" id="edit" hidden>Edit request</button>
+    </article>
+    <article class="sheet" id="s2">
+      <h2>What the model receives</h2><p class="cap">The only version that leaves your network</p>
+      <div class="doc" id="sent"><span class="empty">Run a request to see it here.</span></div>
+    </article>
+    <article class="sheet" id="s3">
+      <h2>Your answer, restored</h2><p class="cap">Real values put back after the model replies</p>
+      <div class="doc" id="answer"><span class="empty">The restored answer appears here.</span></div>
+    </article>
+  </div>
 
-      <div class="sheets" aria-live="polite">
-        <article class="sheet" id="s1">
-          <h2>Your request</h2>
-          <p class="cap">Stays on your side</p>
-          <textarea class="doc" id="input" aria-label="Request text" spellcheck="false"></textarea>
-          <div class="doc" id="annot" hidden></div>
-          <button class="edit" id="edit" hidden>Edit request</button>
-        </article>
-        <article class="sheet" id="s2">
-          <h2>What the model receives</h2>
-          <p class="cap">The only version that leaves your network</p>
-          <div class="doc" id="sent"><span class="empty">Run a request to see it here.</span></div>
-        </article>
-        <article class="sheet" id="s3">
-          <h2>Your answer, restored</h2>
-          <p class="cap">Real values put back after the model replies</p>
-          <div class="doc" id="answer"><span class="empty">The restored answer appears here.</span></div>
-        </article>
-      </div>
+  <div class="results" id="results" hidden>
+    <div class="panel">
+      <h3>Exposure in this request</h3>
+      <p class="sub">A simple index: direct identifiers count 3, role, site and date details count 1 each.</p>
+      <div class="meter"><div class="row"><span>Before</span><span id="xb"></span></div><div class="track"><div class="fill before" id="fb"></div></div></div>
+      <div class="meter"><div class="row"><span>Sent to the model</span><span id="xa"></span></div><div class="track"><div class="fill after" id="fa"></div></div></div>
+      <div class="drop" id="drop"></div><div class="note" id="dropnote">lower exposure for this request</div>
+      <div class="flag ok" id="flag"></div>
+      <p class="note" style="margin-top:12px">This is a per-request heuristic. The <a href="#evidence" data-go="evidence">benchmark</a> measures re-identification across 300 records.</p>
+    </div>
+    <div class="panel">
+      <h3>What was changed, and why</h3>
+      <p class="sub">Every replacement is stored encrypted in the session vault, so the answer can be restored.</p>
+      <div class="tablewrap"><table id="ledger"><thead><tr><th>Found</th><th>Original</th><th>Sent as</th><th>Found by</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+</section>
 
-      <div class="results" id="results" hidden>
-        <div class="panel">
-          <h3>Exposure in this request</h3>
-          <p class="sub">A simple index: direct identifiers count 3, role, site and date details count 1 each.</p>
-          <div class="meter">
-            <div class="row"><span>Before</span><span id="xb"></span></div>
-            <div class="track">
-              <div class="fill before" id="fb"></div>
-            </div>
-          </div>
-          <div class="meter">
-            <div class="row"><span>Sent to the model</span><span id="xa"></span></div>
-            <div class="track">
-              <div class="fill after" id="fa"></div>
-            </div>
-          </div>
-          <div class="drop" id="drop"></div>
-          <div class="note" id="dropnote">lower exposure for this request</div>
-          <div class="flag ok" id="flag"></div>
-          <p class="note" style="margin-top:12px">This is a per-request heuristic. The <a href="#evidence"
-              data-go="evidence">benchmark</a> measures re-identification across 300 records.</p>
-        </div>
-        <div class="panel">
-          <h3>What was changed, and why</h3>
-          <p class="sub">Every replacement is stored encrypted in the session vault, so the answer can be restored.</p>
-          <div class="tablewrap">
-            <table id="ledger">
-              <thead>
-                <tr>
-                  <th>Found</th>
-                  <th>Original</th>
-                  <th>Sent as</th>
-                  <th>Found by</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- EVIDENCE -->
-    <section class="tab" id="tab-evidence" role="tabpanel">
-      <h2 class="big">What we measured</h2>
-      <div id="findings"></div>
-      <div class="grid2" id="charts" style="margin-top:22px"></div>
-      <div class="panel" style="margin-top:18px">
-        <h3>Full results</h3>
-        <p class="sub" id="benchsub"></p>
-        <div class="tablewrap">
-          <table id="benchtable"></table>
-        </div>
-      </div>
-      <div class="grid2" style="margin-top:18px">
-        <div class="panel">
-          <h3>The same sentence, four ways</h3>
-          <p class="sub">Record 0 of the benchmark dataset.</p>
-          <div id="samples"></div>
-        </div>
-        <div class="panel">
-          <h3>Limits you should know about</h3>
-          <ul class="note" style="padding-left:18px;margin:0;line-height:1.7">
-            <li>The data is synthetic. Results describe this dataset, not privacy in general.</li>
-            <li>Role and site vocabularies overlap with PrivGate's lookup tables, so the indirect-identifier results are
-              optimistic.</li>
-            <li>"Detail kept" is a proxy with published weights, not measured answer quality. A Gemini-as-judge script
-              is included.</li>
-            <li>Stock Presidio ran with default settings and the small English model.</li>
-            <li>Names the system has not seen are the weakest area.</li>
-          </ul>
-          <p class="note" style="margin-top:12px">Reproduce every number:</p>
-          <pre class="cmd">python bench/gen_data.py
+<!-- EVIDENCE -->
+<section class="tab" id="tab-evidence" role="tabpanel">
+  <h2 class="big">What we measured</h2>
+  <div id="findings"></div>
+  <div class="grid2" id="charts" style="margin-top:22px"></div>
+  <div class="panel" style="margin-top:18px">
+    <h3>Full results</h3><p class="sub" id="benchsub"></p>
+    <div class="tablewrap"><table id="benchtable"></table></div>
+  </div>
+  <div class="grid2" style="margin-top:18px">
+    <div class="panel"><h3>The same sentence, four ways</h3><p class="sub">Record 0 of the benchmark dataset.</p><div id="samples"></div></div>
+    <div class="panel"><h3>Limits you should know about</h3>
+      <ul class="note" style="padding-left:18px;margin:0;line-height:1.7">
+        <li>The data is synthetic. Results describe this dataset, not privacy in general.</li>
+        <li>Role and site vocabularies overlap with PrivGate's lookup tables, so the indirect-identifier results are optimistic.</li>
+        <li>"Detail kept" is a proxy with published weights, not measured answer quality. A Gemini-as-judge script is included.</li>
+        <li>Stock Presidio ran with default settings and the small English model.</li>
+        <li>Names the system has not seen are the weakest area.</li>
+      </ul>
+      <p class="note" style="margin-top:12px">Reproduce every number:</p>
+<pre class="cmd">python bench/gen_data.py
 python bench/run_benchmark.py</pre>
-        </div>
-      </div>
-    </section>
+    </div>
+  </div>
+</section>
 
-    <!-- SECURITY -->
-    <section class="tab" id="tab-security" role="tabpanel">
-      <h2 class="big">Security you can inspect</h2>
-      <p class="lede" style="margin-bottom:22px">Every request leaves a record in a hash-chained log. The log holds
-        counts, timings and a hashed session reference. It never holds the text you sent or any identifier.</p>
-      <div class="grid2">
-        <div class="panel">
-          <h3>Audit chain</h3>
-          <div class="verify"><button class="btn2" id="verify">Verify chain</button><span id="verdict"
-              class="note"></span></div>
-          <div class="chain" id="chain"><span class="empty">Send a request from the live demo, then come back
-              here.</span></div>
-        </div>
-        <div class="panel">
-          <h3>Threats and controls</h3>
-          <p class="sub">Status shows what exists in this prototype today.</p>
-          <div class="tablewrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Threat</th>
-                  <th>Control</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>Vault stolen</td>
-                  <td>Values encrypted at rest (Fernet); sessions expire</td>
-                  <td><span class="tag built">Built</span></td>
-                </tr>
-                <tr>
-                  <td>Log leaks data</td>
-                  <td>Audit holds counts and hashes only; chain detects edits</td>
-                  <td><span class="tag built">Built</span></td>
-                </tr>
-                <tr>
-                  <td>Data goes to the wrong provider</td>
-                  <td>Provider allowlist per deployment</td>
-                  <td><span class="tag built">Built</span></td>
-                </tr>
-                <tr>
-                  <td>Model invents or leaks an identifier</td>
-                  <td>Reply is scanned and flagged</td>
-                  <td><span class="tag partial">Flags only</span></td>
-                </tr>
-                <tr>
-                  <td>Unauthorised callers</td>
-                  <td>Optional bearer API key</td>
-                  <td><span class="tag built">Built</span></td>
-                </tr>
-                <tr>
-                  <td>Small combinations re-identify a person</td>
-                  <td>Roles and sites generalised; dates coarsened</td>
-                  <td><span class="tag built">Built, measured</span></td>
-                </tr>
-                <tr>
-                  <td>Prompt injection steering the model</td>
-                  <td>Output policy that blocks or rewrites</td>
-                  <td><span class="tag plan">Planned</span></td>
-                </tr>
-                <tr>
-                  <td>Vault key rotation</td>
-                  <td>Rotating keys with re-encryption</td>
-                  <td><span class="tag plan">Planned</span></td>
-                </tr>
-                <tr>
-                  <td>Provider keeps your data</td>
-                  <td>Only placeholders leave; retention terms are the provider's</td>
-                  <td><span class="tag partial">Reduced, not removed</span></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
+<!-- SECURITY -->
+<section class="tab" id="tab-security" role="tabpanel">
+  <h2 class="big">Security you can inspect</h2>
+  <p class="lede" style="margin-bottom:22px">Every request leaves a record in a hash-chained log. The log holds counts, timings and a hashed session reference. It never holds the text you sent or any identifier.</p>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Audit chain</h3>
+      <div class="verify"><button class="btn2" id="verify">Verify chain</button><span id="verdict" class="note"></span></div>
+      <div class="chain" id="chain"><span class="empty">Send a request from the live demo, then come back here.</span></div>
+    </div>
+    <div class="panel">
+      <h3>Threats and controls</h3>
+      <p class="sub">Status shows what exists in this prototype today.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Threat</th><th>Control</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Vault stolen</td><td>Values encrypted at rest (Fernet); sessions expire</td><td><span class="tag built">Built</span></td></tr>
+          <tr><td>Log leaks data</td><td>Audit holds counts and hashes only; chain detects edits</td><td><span class="tag built">Built</span></td></tr>
+          <tr><td>Data goes to the wrong provider</td><td>Provider allowlist per deployment</td><td><span class="tag built">Built</span></td></tr>
+          <tr><td>Model invents or leaks an identifier</td><td>Reply is scanned and flagged</td><td><span class="tag partial">Flags only</span></td></tr>
+          <tr><td>Unauthorised callers</td><td>Optional bearer API key</td><td><span class="tag built">Built</span></td></tr>
+          <tr><td>Small combinations re-identify a person</td><td>Roles and sites generalised; dates coarsened</td><td><span class="tag built">Built, measured</span></td></tr>
+          <tr><td>Prompt injection steering the model</td><td>Output policy that blocks or rewrites</td><td><span class="tag plan">Planned</span></td></tr>
+          <tr><td>Vault key rotation</td><td>Rotating keys with re-encryption</td><td><span class="tag plan">Planned</span></td></tr>
+          <tr><td>Provider keeps your data</td><td>Only placeholders leave; retention terms are the provider's</td><td><span class="tag partial">Reduced, not removed</span></td></tr>
+        </tbody></table></div>
+    </div>
+  </div>
+</section>
 
-    <!-- ARCHITECTURE -->
-    <section class="tab" id="tab-architecture" role="tabpanel">
-      <h2 class="big">How a request moves through PrivGate</h2>
-      <p class="lede" style="margin-bottom:22px">Apps change one setting, the base URL. Every stage is a separate
-        module, so detectors, providers and storage can be swapped without touching the rest.</p>
-      <div class="panel" style="overflow-x:auto">
-        <svg viewBox="0 0 1120 330" width="100%" style="min-width:860px" role="img"
-          aria-label="Request and response path through the gateway">
-          <defs>
-            <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-              <path d="M0 0L10 5L0 10z" fill="#0E1A2B" />
-            </marker>
-          </defs>
-          <g font-size="14" font-weight="600">
-            <text x="10" y="28" fill="#46566C" font-weight="500">Request path</text>
-            <g>
-              <rect x="10" y="44" width="130" height="54" rx="8" fill="#fff" stroke="#0E1A2B" stroke-width="1.6" /><text
-                x="75" y="76" text-anchor="middle">User or app</text>
-            </g>
-            <g>
-              <rect x="185" y="44" width="150" height="54" rx="8" fill="#fff" stroke="#0E1A2B" stroke-width="1.6" />
-              <text x="260" y="68" text-anchor="middle">Detect</text><text x="260" y="86" text-anchor="middle"
-                font-weight="400" font-size="12" fill="#46566C">direct + indirect</text>
-            </g>
-            <g>
-              <rect x="380" y="44" width="150" height="54" rx="8" fill="#fff" stroke="#0E1A2B" stroke-width="1.6" />
-              <text x="455" y="68" text-anchor="middle">Policy</text><text x="455" y="86" text-anchor="middle"
-                font-weight="400" font-size="12" fill="#46566C">allowlist, date mode</text>
-            </g>
-            <g>
-              <rect x="575" y="44" width="150" height="54" rx="8" fill="#FFF3BF" stroke="#0E1A2B" stroke-width="1.6" />
-              <text x="650" y="68" text-anchor="middle">Pseudonymise</text><text x="650" y="86" text-anchor="middle"
-                font-weight="400" font-size="12" fill="#5B4300">tokens, generalise</text>
-            </g>
-            <g>
-              <rect x="770" y="44" width="150" height="54" rx="8" fill="#fff" stroke="#0E1A2B" stroke-width="1.6" />
-              <text x="845" y="68" text-anchor="middle">Provider adapter</text><text x="845" y="86" text-anchor="middle"
-                font-weight="400" font-size="12" fill="#46566C">Gemini, demo</text>
-            </g>
-            <g>
-              <rect x="965" y="44" width="145" height="54" rx="8" fill="#0E1A2B" /><text x="1037" y="76"
-                text-anchor="middle" fill="#fff">LLM provider</text>
-            </g>
-            <path d="M140 71H183M335 71H378M530 71H573M725 71H768M920 71H963" stroke="#0E1A2B" stroke-width="1.8"
-              fill="none" marker-end="url(#ar)" />
-            <text x="10" y="172" fill="#46566C" font-weight="500">Response path</text>
-            <g>
-              <rect x="10" y="188" width="130" height="54" rx="8" fill="#fff" stroke="#0E1A2B" stroke-width="1.6" />
-              <text x="75" y="220" text-anchor="middle">Your answer</text>
-            </g>
-            <g>
-              <rect x="380" y="188" width="150" height="54" rx="8" fill="#D6F0EA" stroke="#0E1A2B" stroke-width="1.6" />
-              <text x="455" y="212" text-anchor="middle">Restore</text><text x="455" y="230" text-anchor="middle"
-                font-weight="400" font-size="12" fill="#075E51">real values back</text>
-            </g>
-            <g>
-              <rect x="770" y="188" width="150" height="54" rx="8" fill="#fff" stroke="#0E1A2B" stroke-width="1.6" />
-              <text x="845" y="212" text-anchor="middle">Reply scan</text><text x="845" y="230" text-anchor="middle"
-                font-weight="400" font-size="12" fill="#46566C">flags new identifiers</text>
-            </g>
-            <path d="M1037 100V215H922M768 215H532M378 215H142" stroke="#0E1A2B" stroke-width="1.8" fill="none"
-              marker-end="url(#ar)" />
-            <g font-weight="500">
-              <rect x="380" y="270" width="150" height="44" rx="8" fill="#fff" stroke="#46566C"
-                stroke-dasharray="5 4" /><text x="455" y="297" text-anchor="middle">Encrypted vault</text>
-              <rect x="575" y="270" width="150" height="44" rx="8" fill="#fff" stroke="#46566C"
-                stroke-dasharray="5 4" /><text x="650" y="297" text-anchor="middle">Audit chain</text>
-              <rect x="185" y="270" width="150" height="44" rx="8" fill="#fff" stroke="#46566C"
-                stroke-dasharray="5 4" /><text x="260" y="297" text-anchor="middle">Policy settings</text>
-            </g>
-            <path d="M650 100V268M455 244V268" stroke="#46566C" stroke-width="1.4" stroke-dasharray="4 4" fill="none" />
-          </g>
-        </svg>
-      </div>
-      <div class="grid2" style="margin-top:18px">
-        <div class="panel">
-          <h3>Design patterns, mapped to code</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>Pattern</th>
-                <th>Where</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Proxy</td>
-                <td><code>app/main.py</code>: one entry point, OpenAI-style</td>
-              </tr>
-              <tr>
-                <td>Pipeline</td>
-                <td><code>app/pipeline.py</code>: detect, generalise, pseudonymise, restore</td>
-              </tr>
-              <tr>
-                <td>Strategy</td>
-                <td><code>detectors.py</code>, <code>generalise.py</code>: one method per data type</td>
-              </tr>
-              <tr>
-                <td>Adapter</td>
-                <td><code>providers.py</code>: one class per LLM provider</td>
-              </tr>
-              <tr>
-                <td>Repository</td>
-                <td><code>vault.py</code>: storage behind a small interface</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="panel">
-          <h3>Built with</h3>
-          <p class="note" style="margin:0 0 10px">Python, FastAPI, Microsoft Presidio with spaCy, Fernet encryption,
-            SQLite, Docker, Gemini API.</p>
-          <h3 style="margin-top:16px">Scaling path</h3>
-          <p class="note" style="margin:0">State lives in the vault and audit stores, which use SQLite today. Moving
-            them to a shared database would let several gateway nodes run behind a load balancer. Detectors and provider
-            adapters are plug-ins.</p>
-        </div>
-      </div>
-    </section>
-  </main>
+<!-- ARCHITECTURE -->
+<section class="tab" id="tab-architecture" role="tabpanel">
+  <h2 class="big">How a request moves through PrivGate</h2>
+  <p class="lede" style="margin-bottom:22px">Apps change one setting, the base URL. Every stage is a separate module, so detectors, providers and storage can be swapped without touching the rest.</p>
+  <div class="panel" style="overflow-x:auto">
+    <svg viewBox="0 0 1120 330" width="100%" style="min-width:860px" role="img" aria-label="Request and response path through the gateway">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0E1A2B"/></marker></defs>
+      <g font-size="14" font-weight="600">
+        <text x="10" y="28" fill="#46566C" font-weight="500">Request path</text>
+        <g><rect x="10" y="44" width="130" height="54" rx="8" fill="#fff" stroke="#0E1A2B" stroke-width="1.6"/><text x="75" y="76" text-anchor="middle">User or app</text></g>
+        <g><rect x="185" y="44" width="150" height="54" rx="8" fill="#fff" stroke="#0E1A2B" stroke-width="1.6"/><text x="260" y="68" text-anchor="middle">Detect</text><text x="260" y="86" text-anchor="middle" font-weight="400" font-size="12" fill="#46566C">direct + indirect</text></g>
+        <g><rect x="380" y="44" width="150" height="54" rx="8" fill="#fff" stroke="#0E1A2B" stroke-width="1.6"/><text x="455" y="68" text-anchor="middle">Policy</text><text x="455" y="86" text-anchor="middle" font-weight="400" font-size="12" fill="#46566C">allowlist, date mode</text></g>
+        <g><rect x="575" y="44" width="150" height="54" rx="8" fill="#FFF3BF" stroke="#0E1A2B" stroke-width="1.6"/><text x="650" y="68" text-anchor="middle">Pseudonymise</text><text x="650" y="86" text-anchor="middle" font-weight="400" font-size="12" fill="#5B4300">tokens, generalise</text></g>
+        <g><rect x="770" y="44" width="150" height="54" rx="8" fill="#fff" stroke="#0E1A2B" stroke-width="1.6"/><text x="845" y="68" text-anchor="middle">Provider adapter</text><text x="845" y="86" text-anchor="middle" font-weight="400" font-size="12" fill="#46566C">Gemini, demo</text></g>
+        <g><rect x="965" y="44" width="145" height="54" rx="8" fill="#0E1A2B"/><text x="1037" y="76" text-anchor="middle" fill="#fff">LLM provider</text></g>
+        <path d="M140 71H183M335 71H378M530 71H573M725 71H768M920 71H963" stroke="#0E1A2B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+        <text x="10" y="172" fill="#46566C" font-weight="500">Response path</text>
+        <g><rect x="10" y="188" width="130" height="54" rx="8" fill="#fff" stroke="#0E1A2B" stroke-width="1.6"/><text x="75" y="220" text-anchor="middle">Your answer</text></g>
+        <g><rect x="380" y="188" width="150" height="54" rx="8" fill="#D6F0EA" stroke="#0E1A2B" stroke-width="1.6"/><text x="455" y="212" text-anchor="middle">Restore</text><text x="455" y="230" text-anchor="middle" font-weight="400" font-size="12" fill="#075E51">real values back</text></g>
+        <g><rect x="770" y="188" width="150" height="54" rx="8" fill="#fff" stroke="#0E1A2B" stroke-width="1.6"/><text x="845" y="212" text-anchor="middle">Reply scan</text><text x="845" y="230" text-anchor="middle" font-weight="400" font-size="12" fill="#46566C">flags new identifiers</text></g>
+        <path d="M1037 100V215H922M768 215H532M378 215H142" stroke="#0E1A2B" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+        <g font-weight="500"><rect x="380" y="270" width="150" height="44" rx="8" fill="#fff" stroke="#46566C" stroke-dasharray="5 4"/><text x="455" y="297" text-anchor="middle">Encrypted vault</text>
+        <rect x="575" y="270" width="150" height="44" rx="8" fill="#fff" stroke="#46566C" stroke-dasharray="5 4"/><text x="650" y="297" text-anchor="middle">Audit chain</text>
+        <rect x="185" y="270" width="150" height="44" rx="8" fill="#fff" stroke="#46566C" stroke-dasharray="5 4"/><text x="260" y="297" text-anchor="middle">Policy settings</text></g>
+        <path d="M650 100V268M455 244V268" stroke="#46566C" stroke-width="1.4" stroke-dasharray="4 4" fill="none"/>
+      </g>
+    </svg>
+  </div>
+  <div class="grid2" style="margin-top:18px">
+    <div class="panel"><h3>Design patterns, mapped to code</h3>
+      <table><thead><tr><th>Pattern</th><th>Where</th></tr></thead><tbody>
+        <tr><td>Proxy</td><td><code>app/main.py</code>: one entry point, OpenAI-style</td></tr>
+        <tr><td>Pipeline</td><td><code>app/pipeline.py</code>: detect, generalise, pseudonymise, restore</td></tr>
+        <tr><td>Strategy</td><td><code>detectors.py</code>, <code>generalise.py</code>: one method per data type</td></tr>
+        <tr><td>Adapter</td><td><code>providers.py</code>: one class per LLM provider</td></tr>
+        <tr><td>Repository</td><td><code>vault.py</code>: storage behind a small interface</td></tr>
+      </tbody></table></div>
+    <div class="panel"><h3>Built with</h3>
+      <p class="note" style="margin:0 0 10px">Python, FastAPI, Microsoft Presidio with spaCy, Fernet encryption, SQLite, Docker, Gemini API.</p>
+      <h3 style="margin-top:16px">Scaling path</h3>
+      <p class="note" style="margin:0">State lives in the vault and audit stores, which use SQLite today. Moving them to a shared database would let several gateway nodes run behind a load balancer. Detectors and provider adapters are plug-ins.</p>
+    </div>
+  </div>
+</section>
+</main>
 
-  <footer>
-    <div class="wrap">Team Tech Dynamo, ActTrident AI Hackathon 2026. Built with AI assistance and open-source
-      libraries, disclosed in the README. Tested on synthetic data only; PrivGate reduces re-identification risk and
-      does not guarantee privacy.</div>
-  </footer>
+<footer><div class="wrap">Team Tech Dynamo, ActTrident AI Hackathon 2026. Built with AI assistance and open-source libraries, disclosed in the README. Tested on synthetic data only; PrivGate reduces re-identification risk and does not guarantee privacy.</div></footer>
 
-  <script>
-    (function () {
-      "use strict";
-      const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-      const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-      const NAMES = { PERSON: "Person name", EMAIL: "Email address", PHONE: "Phone number", LOCATION: "Place", AADHAAR: "Aadhaar number", PAN: "PAN", EMPLOYEE_ID: "Employee ID", CARD: "Card number", IP: "IP address", ROLE: "Job role", SITE: "Work site", DATE: "Date" };
-      const BY = { PERSON: "Name recogniser", EMAIL: "Presidio", PHONE: "Presidio and custom pattern", LOCATION: "Presidio", AADHAAR: "Custom pattern", PAN: "Custom pattern", EMPLOYEE_ID: "Custom pattern", CARD: "Presidio", IP: "Presidio", ROLE: "Role lookup", SITE: "Site rule", DATE: "Date rule" };
-      const PRESETS = [
-        { k: "HR complaint", t: "Summarise the complaint from Priya, HR lead at the Coimbatore plant, filed 12 March. Contact: priya@acme.in, 98765 43210." },
-        { k: "Hospital incident", t: "Draft a follow-up note on the incident report filed by Kishore Natarajan, doctor at the Mumbai clinic on February 9. Staff ID EMP-2584." },
-        { k: "Loan dispute", t: "Review the dispute raised by Tejaswini Arumugam, finance manager at the Salem branch on 3 January. PAN ABCDE1234F, phone 98412 33107." }
-      ];
-      const STAGES = [["Inspect", "read input"], ["Detect", "names, IDs, details"], ["Policy", "allowlist, dates"], ["Replace", "tokens, generalise"], ["Model", "provider call"], ["Restore", "real values back"], ["Scan reply", "flag leaks"]];
-      let cfg = null, mode = "month", busy = false, last = null;
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const NAMES={PERSON:"Person name",EMAIL:"Email address",PHONE:"Phone number",LOCATION:"Place",AADHAAR:"Aadhaar number",PAN:"PAN",EMPLOYEE_ID:"Employee ID",CARD:"Card number",IP:"IP address",ROLE:"Job role",SITE:"Work site",DATE:"Date"};
+const BY={PERSON:"Name recogniser",EMAIL:"Presidio",PHONE:"Presidio and custom pattern",LOCATION:"Presidio",AADHAAR:"Custom pattern",PAN:"Custom pattern",EMPLOYEE_ID:"Custom pattern",CARD:"Presidio",IP:"Presidio",ROLE:"Role lookup",SITE:"Site rule",DATE:"Date rule"};
+const PRESETS=[
+ {k:"HR complaint",t:"Summarise the complaint from Priya, HR lead at the Coimbatore plant, filed 12 March. Contact: priya@acme.in, 98765 43210."},
+ {k:"Hospital incident",t:"Draft a follow-up note on the incident report filed by Kishore Natarajan, doctor at the Mumbai clinic on February 9. Staff ID EMP-2584."},
+ {k:"Loan dispute",t:"Review the dispute raised by Tejaswini Arumugam, finance manager at the Salem branch on 3 January. PAN ABCDE1234F, phone 98412 33107."}
+];
+const JSON_PRESETS=[{"k": "HR ticket", "t": "{\n  \"ticket\": \"HR-2291\",\n  \"employee\": {\n    \"name\": \"Harshita Annamalai\",\n    \"email\": \"harshita.annamalai@example.in\",\n    \"phone\": \"98765 43210\",\n    \"role\": \"HR manager\",\n    \"site\": \"Coimbatore plant\"\n  },\n  \"complaint\": \"Raised on 12 March by Harshita Annamalai about a shift change at the Coimbatore plant.\",\n  \"priority\": 2\n}"}, {"k": "Customer record", "t": "{\n  \"customer\": {\n    \"full_name\": \"Tejaswini Arumugam\",\n    \"pan\": \"ABCDE1234F\",\n    \"mobile\": \"98412 33107\"\n  },\n  \"branch\": \"Salem branch\",\n  \"opened_on\": \"2026-01-03\",\n  \"notes\": [\n    \"Dispute raised by finance manager at the Salem branch\",\n    \"Call back on 9 February\"\n  ]\n}"}];
+const STAGES=[["Inspect","read input"],["Detect","names, IDs, details"],["Policy","allowlist, dates"],["Replace","tokens, generalise"],["Model","provider call"],["Restore","real values back"],["Scan reply","flag leaks"]];
+let cfg=null, mode="month", busy=false, last=null, inputMode="text";
 
-      /* ---------- tabs ---------- */
-      function show(tab) {
-        $$("section.tab").forEach(s => s.classList.toggle("on", s.id === "tab-" + tab));
-        $$("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
-        if (tab === "evidence") loadBench(); if (tab === "security") loadAudit();
-      }
-      $$("nav button").forEach(b => b.addEventListener("click", () => { location.hash = b.dataset.tab }));
-      $$("[data-go]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); location.hash = a.dataset.go }));
-      function route() { const h = (location.hash || "#live").slice(1); show(["live", "evidence", "security", "architecture"].includes(h) ? h : "live") }
-      window.addEventListener("hashchange", route);
+/* ---------- tabs ---------- */
+function show(tab){
+  $$("section.tab").forEach(s=>s.classList.toggle("on",s.id==="tab-"+tab));
+  $$("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
+  if(tab==="evidence")loadBench(); if(tab==="security")loadAudit();
+}
+$$("nav button").forEach(b=>b.addEventListener("click",()=>{location.hash=b.dataset.tab}));
+$$("[data-go]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();location.hash=a.dataset.go}));
+function route(){const h=(location.hash||"#live").slice(1);show(["live","evidence","security","architecture"].includes(h)?h:"live")}
+window.addEventListener("hashchange",route);
 
-      /* ---------- api ---------- */
-      async function api(path, opts) {
-        let r; try { r = await fetch(path, opts) } catch (e) { throw new Error("Could not reach the gateway. Check that the server is running.") }
-        let j = null; try { j = await r.json() } catch (e) { }
-        if (!r.ok) { const d = j && j.detail; throw new Error(typeof d === "string" ? d : "The gateway returned an error (" + r.status + ").") }
-        return j;
-      }
+/* ---------- api ---------- */
+async function apiFull(path,opts){
+  let r; try{r=await fetch(path,opts)}catch(e){throw new Error("Could not reach the gateway. Check that the server is running.")}
+  let j=null; try{j=await r.json()}catch(e){}
+  if(!r.ok){const d=j&&j.detail; throw new Error(typeof d==="string"?d:"The gateway returned an error ("+r.status+").")}
+  return {json:j,headers:r.headers};
+}
+async function api(path,opts){return (await apiFull(path,opts)).json}
 
-      /* ---------- status + controls ---------- */
-      function paintStatus() {
-        const g = cfg.providers.gemini && cfg.allowed.includes("gemini");
-        $("#status").innerHTML = `<span><i class="dot"></i>Gateway online</span><span>Sessions expire after ${Math.round(cfg.session_ttl / 60)} minutes</span><span>Allowed models: ${cfg.allowed.map(esc).join(", ")}</span>` + (cfg.auth_required ? "<span>API key required for the demo</span>" : "");
-        const opt = $("#provider option[value=gemini]"); opt.disabled = !g; opt.textContent = g ? "Gemini" : "Gemini (no key on this server)";
-      }
-      function setMode(m) { mode = m; $$("#mode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === m)) }
-      $$("#mode button").forEach(b => b.addEventListener("click", () => setMode(b.dataset.v)));
-      PRESETS.forEach((p, i) => {
-        const b = document.createElement("button"); b.className = "preset"; b.textContent = p.k; b.setAttribute("aria-pressed", i === 0);
-        b.addEventListener("click", () => { edit(); $("#input").value = p.t; $$(".preset").forEach(x => x.setAttribute("aria-pressed", x === b)) }); $("#presets").appendChild(b)
-      });
-      $("#input").value = PRESETS[0].t;
-      $("#stages").innerHTML = STAGES.map(s => `<div class="stage"><b>${s[0]}</b><small>${s[1]}</small></div>`).join("");
+/* ---------- status + controls ---------- */
+function paintStatus(){
+  const g=cfg.providers.gemini&&cfg.allowed.includes("gemini");
+  $("#status").innerHTML=`<span><i class="dot"></i>Gateway online</span><span>Sessions expire after ${Math.round(cfg.session_ttl/60)} minutes</span><span>Allowed models: ${cfg.allowed.map(esc).join(", ")}</span>`+(cfg.auth_required?"<span>API key required for the demo</span>":"");
+  const opt=$("#provider option[value=gemini]"); opt.disabled=!g; opt.textContent=g?"Gemini":"Gemini (no key on this server)";
+}
+function setMode(m){mode=m;$$("#mode button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===m))}
+$$("#mode button").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.v)));
+function resetSheets(){$("#sent").className="doc";$("#sent").innerHTML='<span class="empty">Run a request to see it here.</span>';
+  $("#answer").className="doc";$("#answer").innerHTML='<span class="empty">The restored answer appears here.</span>';$("#results").hidden=true;$("#error").innerHTML=""}
+function renderPresets(){
+  const list=inputMode==="json"?JSON_PRESETS:PRESETS;
+  $("#presets").innerHTML="";
+  list.forEach((p,i)=>{const b=document.createElement("button");b.className="preset";b.textContent=p.k;b.setAttribute("aria-pressed",i===0);
+    b.addEventListener("click",()=>{edit();$("#input").value=p.t;$$(".preset").forEach(x=>x.setAttribute("aria-pressed",x===b))});$("#presets").appendChild(b)});
+  $("#input").value=list[0].t;$("#input").classList.toggle("json",inputMode==="json");
+}
+renderPresets();
+$$("#imode button").forEach(b=>b.addEventListener("click",()=>{inputMode=b.dataset.v;
+  $$("#imode button").forEach(x=>x.setAttribute("aria-pressed",x===b));$("#provfield").style.display=inputMode==="json"?"none":"";
+  edit();renderPresets();resetSheets()}));
+$("#stages").innerHTML=STAGES.map(s=>`<div class="stage"><b>${s[0]}</b><small>${s[1]}</small></div>`).join("");
 
-      /* ---------- rendering ---------- */
-      function parseToken(s) { const m = /^\[([A-Z_]+)_(\d+)(?::(.*))?\]$/.exec(s); return m ? { type: m[1], n: m[2], hint: m[3] || "" } : null }
-      function annotated(text, spans) { let o = "", c = 0; spans.forEach(sp => { o += esc(text.slice(c, sp.start)) + `<mark class="${sp.kind === "direct" ? "d" : "i"}" title="${esc(NAMES[sp.type] || sp.type)}">${esc(sp.original)}</mark>`; c = sp.end }); return o + esc(text.slice(c)) }
-      function sentView(text, spans) {
-        let o = "", c = 0, n = 0;
-        spans.forEach(sp => {
-          o += esc(text.slice(c, sp.start)); c = sp.end; const t = parseToken(sp.sent), st = `style="--n:${n++}"`;
-          if (sp.kind === "direct" && t) o += `<span class="bar" ${st} title="${esc(NAMES[sp.type])} replaced by a placeholder">${esc(NAMES[sp.type])} ${t.n}</span>`;
-          else if (t) o += `<span class="chip" ${st} title="${esc(NAMES[sp.type])} generalised"><i>${esc(NAMES[sp.type])}</i>${esc(t.hint || "generalised")}</span>`;
-          else o += `<span class="chip" ${st} title="Date shifted by a hidden offset"><i>Date shifted</i>${esc(sp.sent)}</span>`
-        });
-        return o + esc(text.slice(c));
-      }
-      function restoredView(ans, spans) {
-        const vals = [...new Set(spans.map(s => s.original))].sort((a, b) => b.length - a.length);
-        if (!vals.length) return esc(ans);
-        const rx = new RegExp("(" + vals.map(v => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "g");
-        return ans.split(rx).map((p, i) => i % 2 ? `<mark class="r">${esc(p)}</mark>` : esc(p)).join("");
-      }
-      function edit() { $("#annot").hidden = true; $("#edit").hidden = true; $("#input").hidden = false }
-      $("#edit").addEventListener("click", edit);
-      const sleep = ms => new Promise(r => setTimeout(r, ms));
-      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      async function play(t) {
-        const els = $$(".stage"); els.forEach(e => e.className = "stage");
-        const small = [null, null, null, t.redact_ms + " ms total", t.provider_ms + " ms", t.restore_ms + " ms", null];
-        for (let i = 0; i < els.length; i++) {
-          els[i].className = "stage on"; if (!reduce) await sleep(150); els[i].className = "stage done";
-          if (small[i]) { els[i].querySelector("small").textContent = small[i] }
-        }
-      }
-      function meters(x) {
-        const max = Math.max(x.before, 0.01);
-        $("#xb").textContent = x.before.toFixed(1); $("#xa").textContent = x.after.toFixed(1);
-        $("#fb").style.width = "0"; $("#fa").style.width = "0";
-        requestAnimationFrame(() => requestAnimationFrame(() => { $("#fb").style.width = "100%"; $("#fa").style.width = (x.after / max * 100) + "%" }));
-        const pct = x.before ? Math.round((1 - x.after / x.before) * 100) : 0;
-        $("#drop").textContent = pct + "% lower";
-      }
-      function ledger(spans) {
-        const tb = $("#ledger tbody");
-        tb.innerHTML = spans.length ? spans.map(s => `<tr><td><span class="tag ${s.kind === "direct" ? "d" : "i"}">${esc(NAMES[s.type] || s.type)}</span></td><td>${esc(s.original)}</td><td><code>${esc(s.sent)}</code></td><td>${esc(BY[s.type] || "")}</td></tr>`).join("") : `<tr><td colspan="4" class="empty">Nothing sensitive was found in this request.</td></tr>`;
-      }
+/* ---------- rendering ---------- */
+function parseToken(s){const m=/^\[([A-Z_]+)_(\d+)(?::(.*))?\]$/.exec(s);return m?{type:m[1],n:m[2],hint:m[3]||""}:null}
+function annotated(text,spans){let o="",c=0;spans.forEach(sp=>{o+=esc(text.slice(c,sp.start))+`<mark class="${sp.kind==="direct"?"d":"i"}" title="${esc(NAMES[sp.type]||sp.type)}">${esc(sp.original)}</mark>`;c=sp.end});return o+esc(text.slice(c))}
+function sentView(text,spans){
+  let o="",c=0,n=0;
+  spans.forEach(sp=>{o+=esc(text.slice(c,sp.start));c=sp.end;const t=parseToken(sp.sent),st=`style="--n:${n++}"`;
+    if(sp.kind==="direct"&&t)o+=`<span class="bar" ${st} title="${esc(NAMES[sp.type])} replaced by a placeholder">${esc(NAMES[sp.type])} ${t.n}</span>`;
+    else if(t)o+=`<span class="chip" ${st} title="${esc(NAMES[sp.type])} generalised"><i>${esc(NAMES[sp.type])}</i>${esc(t.hint||"generalised")}</span>`;
+    else o+=`<span class="chip" ${st} title="Date shifted by a hidden offset"><i>Date shifted</i>${esc(sp.sent)}</span>`});
+  return o+esc(text.slice(c));
+}
+function restoredView(ans,spans){
+  const vals=[...new Set(spans.map(s=>s.original))].sort((a,b)=>b.length-a.length);
+  if(!vals.length)return esc(ans);
+  const rx=new RegExp("("+vals.map(v=>v.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")","g");
+  return ans.split(rx).map((p,i)=>i%2?`<mark class="r">${esc(p)}</mark>`:esc(p)).join("");
+}
+function edit(){$("#annot").hidden=true;$("#edit").hidden=true;$("#input").hidden=false}
+$("#edit").addEventListener("click",edit);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+async function play(t){
+  const els=$$(".stage");els.forEach((e,i)=>{e.className="stage";e.querySelector("small").textContent=STAGES[i][1]});
+  const small=[null,null,null,t.redact_ms+" ms total",t.provider_ms==null?"no model call":t.provider_ms+" ms",t.restore_ms+" ms",null];
+  for(let i=0;i<els.length;i++){els[i].className="stage on";if(!reduce)await sleep(150);els[i].className="stage done";
+    if(small[i]){els[i].querySelector("small").textContent=small[i]}}
+}
+function meters(x){
+  const max=Math.max(x.before,0.01);
+  $("#xb").textContent=x.before.toFixed(1);$("#xa").textContent=x.after.toFixed(1);
+  $("#fb").style.width="0";$("#fa").style.width="0";
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{$("#fb").style.width="100%";$("#fa").style.width=(x.after/max*100)+"%"}));
+  const pct=x.before?Math.round((1-x.after/x.before)*100):0;
+  $("#drop").textContent=pct+"% lower";
+}
+function ledger(spans){
+  const tb=$("#ledger tbody");
+  tb.innerHTML=spans.length?spans.map(s=>`<tr><td><span class="tag ${s.kind==="direct"?"d":"i"}">${esc(NAMES[s.type]||s.type)}</span></td><td>${esc(s.original)}</td><td><code>${esc(s.sent)}</code></td><td>${esc(s.via==="field"?"Field name":(BY[s.type]||""))}</td></tr>`).join(""):`<tr><td colspan="4" class="empty">Nothing sensitive was found in this request.</td></tr>`;
+}
 
-      /* ---------- run ---------- */
-      async function run() {
-        if (busy) return; busy = true; $("#error").innerHTML = "";
-        const btn = $("#run"); btn.disabled = true; btn.textContent = "Running...";
-        const text = $("#input").value.trim();
-        if (!text) { $("#error").innerHTML = '<div class="err">Type or choose a request first.</div>'; btn.disabled = false; btn.textContent = "Send through PrivGate"; busy = false; return }
-        try {
-          const r = await api("/v1/chat/completions", {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ model: $("#provider").value, date_mode: mode, messages: [{ role: "user", content: text }] })
-          });
-          const pg = r.privgate, spans = pg.spans[0] || [];
-          await play(pg.timings);
-          $("#input").hidden = true; $("#annot").hidden = false; $("#edit").hidden = false;
-          $("#annot").innerHTML = annotated(text, spans);
-          const s2 = $("#sent"); s2.className = "doc sweep"; s2.innerHTML = sentView(text, spans);
-          $("#answer").innerHTML = restoredView(r.choices[0].message.content, spans);
-          meters(pg.exposure); ledger(spans);
-          const f = $("#flag"); const fl = pg.response_flags;
-          f.className = "flag" + (fl.length ? "" : " ok");
-          f.textContent = fl.length ? "Reply scan flagged new identifiers from the model: " + fl.join(", ") : "Reply scan: the model added no new identifiers.";
-          $("#results").hidden = false; last = r;
-        } catch (e) {
-          $("#error").innerHTML = '<div class="err"><strong>The request did not complete.</strong> ' + esc(e.message) + (/Gemini/i.test(e.message) ? " Switch to the demo model, or check the Gemini key on the server." : "") + "</div>";
-          $$(".stage").forEach(e => e.className = "stage");
-        }
-        btn.disabled = false; btn.textContent = "Send through PrivGate"; busy = false;
-      }
-      $("#run").addEventListener("click", run);
+/* ---------- run ---------- */
+async function run(){
+  if(inputMode==="json")return runJson();
+  if(busy)return; busy=true; $("#error").innerHTML="";
+  const btn=$("#run");btn.disabled=true;btn.textContent="Running...";
+  const text=$("#input").value.trim();
+  if(!text){$("#error").innerHTML='<div class="err">Type or choose a request first.</div>';btn.disabled=false;btn.textContent="Send through PrivGate";busy=false;return}
+  try{
+    const r=await api("/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:$("#provider").value,date_mode:mode,messages:[{role:"user",content:text}]})});
+    const pg=r.privgate,spans=pg.spans[0]||[];
+    await play(pg.timings);
+    $("#input").hidden=true;$("#annot").hidden=false;$("#edit").hidden=false;
+    $("#annot").className="doc";$("#annot").innerHTML=annotated(text,spans);
+    const s2=$("#sent");s2.className="doc sweep";s2.innerHTML=sentView(text,spans);
+    $("#answer").className="doc";$("#answer").innerHTML=restoredView(r.choices[0].message.content,spans);
+    meters(pg.exposure);ledger(spans);
+    const f=$("#flag");const fl=pg.response_flags;
+    f.className="flag"+(fl.length?"":" ok");
+    f.textContent=fl.length?"Reply scan flagged new identifiers from the model: "+fl.join(", "):"Reply scan: the model added no new identifiers.";
+    $("#results").hidden=false; last=r;
+  }catch(e){
+    $("#error").innerHTML='<div class="err"><strong>The request did not complete.</strong> '+esc(e.message)+(/Gemini/i.test(e.message)?" Switch to the demo model, or check the Gemini key on the server.":"")+"</div>";
+    $$(".stage").forEach(e=>e.className="stage");
+  }
+  btn.disabled=false;btn.textContent="Send through PrivGate";busy=false;
+}
+$("#run").addEventListener("click",run);
 
-      /* ---------- evidence ---------- */
-      let benchLoaded = false;
-      const ARMS = { "No redaction": "#8A94A6", "Stock Presidio": "#5B7DB1", "PrivGate (date shift)": "#0E1A2B", "PrivGate (month dates)": "#0B7F6E" };
-      async function loadBench() {
-        if (benchLoaded) return;
-        try {
-          const d = await api("/static/benchmark.json"), R = d.rows, by = n => R.find(r => r.arm === n);
-          const pre = by("Stock Presidio"), sh = by("PrivGate (date shift)"), mo = by("PrivGate (month dates)");
-          $("#findings").innerHTML =
-            `<p class="finding">Shifting dates alone leaves <strong>${sh.unique_match}%</strong> of records unique on role, site and date. Keeping only the month brings that to <strong>${mo.unique_match}%</strong>.</p>` +
-            `<p class="finding">PrivGate catches <strong>${mo.recall.id}%</strong> of PAN and employee IDs; stock Presidio catches <strong>${pre.recall.id}%</strong>.</p>` +
-            `<p class="finding">Names it has not seen before are caught <strong>${mo.recall.name_unseen}%</strong> of the time, against <strong>${mo.recall.name_seen}%</strong> for known names.</p>`;
-          const panels = [["Names caught", r => r.recall.name, "Higher is better"], ["PAN and employee IDs caught", r => r.recall.id, "Higher is better"],
-          ["Records still unique on role, site and date", r => r.unique_match, "Lower is better"], ["Detail kept for the model", r => r.detail_retained, "A proxy; higher keeps more context"]];
-          $("#charts").innerHTML = panels.map(p => `<div class="panel bars"><h3>${p[0]}</h3><p class="sub">${p[2]}</p>` + R.map(r => `<div class="arm"><span>${esc(r.arm)}</span><div class="bar2"><span style="width:${p[1](r)}%;background:${ARMS[r.arm] || "#888"}"></span></div><span class="val">${p[1](r)}%</span></div>`).join("") + `</div>`).join("");
-          $("#benchsub").textContent = d.n + " synthetic records across HR, healthcare and fintech. Latency is per request on the machine that ran the benchmark.";
-          $("#benchtable").innerHTML = `<thead><tr><th>Arm</th><th class="num">Names</th><th class="num">Email</th><th class="num">Phone</th><th class="num">IDs</th><th class="num">Unique</th><th class="num">k&le;3</th><th class="num">Detail kept</th><th class="num">Restored exactly</th><th class="num">Latency (mean / p95)</th></tr></thead><tbody>` +
-            R.map(r => `<tr><td>${esc(r.arm)}</td><td class="num">${r.recall.name}</td><td class="num">${r.recall.email ?? "-"}</td><td class="num">${r.recall.phone ?? "-"}</td><td class="num">${r.recall.id ?? "-"}</td><td class="num">${r.unique_match}</td><td class="num">${r.k_le_3}</td><td class="num">${r.detail_retained}</td><td class="num">${r.roundtrip ?? "-"}</td><td class="num">${r.lat_mean_ms} / ${r.lat_p95_ms} ms</td></tr>`).join("") + "</tbody>";
-          $("#samples").innerHTML = Object.entries(d.samples).map(([k, v]) => `<p class="note" style="margin:0 0 4px"><strong>${esc(k)}</strong></p><p class="doc" style="font-size:16px;line-height:1.6;min-height:0;margin:0 0 14px">${esc(v)}</p>`).join("");
-          benchLoaded = true;
-        } catch (e) { $("#findings").innerHTML = '<div class="err">Benchmark results are not available yet. Run <code>python bench/run_benchmark.py</code> and reload. ' + esc(e.message) + "</div>" }
-      }
+function markOriginals(text,items){
+  const kind={};items.forEach(i=>{if(kind[i.original]!=="direct")kind[i.original]=i.kind});
+  const vals=Object.keys(kind).sort((a,b)=>b.length-a.length);
+  if(!vals.length)return esc(text);
+  const rx=new RegExp("("+vals.map(v=>v.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")","g");
+  return text.split(rx).map((p,i)=>i%2?`<mark class="${kind[p]==="direct"?"d":"i"}">${esc(p)}</mark>`:esc(p)).join("");
+}
+function jsonSent(text){
+  let n=0;
+  return esc(text).replace(/\[([A-Z_]+)_(\d+)(?::([^\]]*))?\]/g,(m,t,num,h)=>{
+    const st=`style="--n:${n++}"`;
+    return h===undefined?`<span class="bar" ${st}>${esc(NAMES[t]||t)} ${num}</span>`:`<span class="chip" ${st}><i>${esc(NAMES[t]||t)}</i>${esc(h||"generalised")}</span>`});
+}
+async function runJson(){
+  if(busy)return; busy=true; $("#error").innerHTML="";
+  const btn=$("#run");btn.disabled=true;btn.textContent="Running...";
+  const done=()=>{btn.disabled=false;btn.textContent="Send through PrivGate";busy=false};
+  let data;
+  try{data=JSON.parse($("#input").value)}catch(e){$("#error").innerHTML='<div class="err"><strong>That is not valid JSON.</strong> '+esc(e.message)+"</div>";done();return}
+  try{
+    const H={"Content-Type":"application/json"};
+    const a=await apiFull("/v1/redact/json",{method:"POST",headers:H,body:JSON.stringify({data:data,date_mode:mode})});
+    const sid=a.headers.get("X-PrivGate-Session")||"";
+    const b=await apiFull("/v1/restore/json",{method:"POST",headers:{...H,"X-PrivGate-Session":sid},body:JSON.stringify({data:a.json.redacted})});
+    const items=a.json.items,pretty=JSON.stringify(data,null,2);
+    await play({redact_ms:a.json.timings.redact_ms,provider_ms:null,restore_ms:b.json.timings.restore_ms});
+    $("#input").hidden=true;$("#annot").hidden=false;$("#edit").hidden=false;
+    $("#annot").className="doc json";$("#annot").innerHTML=markOriginals(pretty,items);
+    const s2=$("#sent");s2.className="doc json sweep";s2.innerHTML=jsonSent(JSON.stringify(a.json.redacted,null,2));
+    $("#answer").className="doc json";$("#answer").innerHTML=restoredView(JSON.stringify(b.json.restored,null,2),items);
+    meters(a.json.exposure);ledger(items);
+    const f=$("#flag");f.className="flag ok";f.textContent="Structured data: keys, numbers and true/false values are left untouched. Only text values are changed.";
+    $("#results").hidden=false;
+  }catch(e){
+    $("#error").innerHTML='<div class="err"><strong>The request did not complete.</strong> '+esc(e.message)+"</div>";
+    $$(".stage").forEach(x=>x.className="stage");
+  }
+  done();
+}
 
-      /* ---------- security ---------- */
-      async function loadAudit(verify) {
-        try {
-          const d = await api("/v1/audit?limit=12");
-          $("#chain").innerHTML = d.events.length ? d.events.map(e => `<div class="block"><div class="n">#${e.seq}</div><div class="b"><div><strong>${e.route === "chat" ? "Chat request" : "Redaction only"}</strong> &middot; ${e.provider ? esc(e.provider) : "no model call"} &middot; ${e.counts.direct} direct, ${e.counts.indirect} indirect found</div><div class="h">${esc(e.ts)} &middot; ${e.redaction_ms} ms &middot; reply flags ${e.response_flags}</div><div class="h mono">hash ${e.hash.slice(0, 16)}&hellip; &larr; ${e.prev.slice(0, 16)}&hellip;</div></div></div>`).join("") : '<span class="empty">No requests logged yet. Send one from the live demo.</span>';
-          const v = d.verify;
-          $("#verdict").innerHTML = v.ok ? `<span class="tag built">Chain intact</span> ${v.count} events checked` : `<span class="tag d">Chain broken at event #${v.broken_at}</span> an entry was changed after it was written`;
-        } catch (e) { $("#chain").innerHTML = '<div class="err">' + esc(e.message) + "</div>" }
-      }
-      $("#verify").addEventListener("click", () => loadAudit(true));
+/* ---------- evidence ---------- */
+let benchLoaded=false;
+const ARMS={"No redaction":"#8A94A6","Stock Presidio":"#5B7DB1","PrivGate (date shift)":"#0E1A2B","PrivGate (month dates)":"#0B7F6E"};
+async function loadBench(){
+  if(benchLoaded)return;
+  try{
+    const d=await api("/static/benchmark.json"),R=d.rows,by=n=>R.find(r=>r.arm===n);
+    const pre=by("Stock Presidio"),sh=by("PrivGate (date shift)"),mo=by("PrivGate (month dates)");
+    $("#findings").innerHTML=
+     `<p class="finding">Shifting dates alone leaves <strong>${sh.unique_match}%</strong> of records unique on role, site and date. Keeping only the month brings that to <strong>${mo.unique_match}%</strong>.</p>`+
+     `<p class="finding">PrivGate catches <strong>${mo.recall.id}%</strong> of PAN and employee IDs; stock Presidio catches <strong>${pre.recall.id}%</strong>.</p>`+
+     `<p class="finding">Names it has not seen before are caught <strong>${mo.recall.name_unseen}%</strong> of the time, against <strong>${mo.recall.name_seen}%</strong> for known names.</p>`;
+    const panels=[["Names caught",r=>r.recall.name,"Higher is better"],["PAN and employee IDs caught",r=>r.recall.id,"Higher is better"],
+      ["Records still unique on role, site and date",r=>r.unique_match,"Lower is better"],["Detail kept for the model",r=>r.detail_retained,"A proxy; higher keeps more context"]];
+    $("#charts").innerHTML=panels.map(p=>`<div class="panel bars"><h3>${p[0]}</h3><p class="sub">${p[2]}</p>`+R.map(r=>`<div class="arm"><span>${esc(r.arm)}</span><div class="bar2"><span style="width:${p[1](r)}%;background:${ARMS[r.arm]||"#888"}"></span></div><span class="val">${p[1](r)}%</span></div>`).join("")+`</div>`).join("");
+    $("#benchsub").textContent=d.n+" synthetic records across HR, healthcare and fintech. Latency is per request on the machine that ran the benchmark.";
+    $("#benchtable").innerHTML=`<thead><tr><th>Arm</th><th class="num">Names</th><th class="num">Email</th><th class="num">Phone</th><th class="num">IDs</th><th class="num">Unique</th><th class="num">k&le;3</th><th class="num">Detail kept</th><th class="num">Restored exactly</th><th class="num">Latency (mean / p95)</th></tr></thead><tbody>`+
+     R.map(r=>`<tr><td>${esc(r.arm)}</td><td class="num">${r.recall.name}</td><td class="num">${r.recall.email??"-"}</td><td class="num">${r.recall.phone??"-"}</td><td class="num">${r.recall.id??"-"}</td><td class="num">${r.unique_match}</td><td class="num">${r.k_le_3}</td><td class="num">${r.detail_retained}</td><td class="num">${r.roundtrip??"-"}</td><td class="num">${r.lat_mean_ms} / ${r.lat_p95_ms} ms</td></tr>`).join("")+"</tbody>";
+    $("#samples").innerHTML=Object.entries(d.samples).map(([k,v])=>`<p class="note" style="margin:0 0 4px"><strong>${esc(k)}</strong></p><p class="doc" style="font-size:16px;line-height:1.6;min-height:0;margin:0 0 14px">${esc(v)}</p>`).join("");
+    benchLoaded=true;
+  }catch(e){$("#findings").innerHTML='<div class="err">Benchmark results are not available yet. Run <code>python bench/run_benchmark.py</code> and reload. '+esc(e.message)+"</div>"}
+}
 
-      /* ---------- boot ---------- */
-      (async function () {
-        route();
-        try { cfg = await api("/api/config"); paintStatus() } catch (e) { $("#status").innerHTML = '<span><i class="dot off"></i>Gateway unreachable</span>'; $("#error").innerHTML = '<div class="err">' + esc(e.message) + "</div>" }
-      })();
-    })();
-  </script>
+/* ---------- security ---------- */
+async function loadAudit(verify){
+  try{
+    const d=await api("/v1/audit?limit=12");
+    $("#chain").innerHTML=d.events.length?d.events.map(e=>`<div class="block"><div class="n">#${e.seq}</div><div class="b"><div><strong>${e.route==="chat"?"Chat request":"Redaction only"}</strong> &middot; ${e.provider?esc(e.provider):"no model call"} &middot; ${e.counts.direct} direct, ${e.counts.indirect} indirect found</div><div class="h">${esc(e.ts)} &middot; ${e.redaction_ms} ms &middot; reply flags ${e.response_flags}</div><div class="h mono">hash ${e.hash.slice(0,16)}&hellip; &larr; ${e.prev.slice(0,16)}&hellip;</div></div></div>`).join(""):'<span class="empty">No requests logged yet. Send one from the live demo.</span>';
+    const v=d.verify;
+    $("#verdict").innerHTML=v.ok?`<span class="tag built">Chain intact</span> ${v.count} events checked`:`<span class="tag d">Chain broken at event #${v.broken_at}</span> an entry was changed after it was written`;
+  }catch(e){$("#chain").innerHTML='<div class="err">'+esc(e.message)+"</div>"}
+}
+$("#verify").addEventListener("click",()=>loadAudit(true));
+
+/* ---------- boot ---------- */
+(async function(){
+  route();
+  try{cfg=await api("/api/config");paintStatus()}catch(e){$("#status").innerHTML='<span><i class="dot off"></i>Gateway unreachable</span>';$("#error").innerHTML='<div class="err">'+esc(e.message)+"</div>"}
+})();
+})();
+</script>
 </body>
-
 </html>

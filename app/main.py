@@ -1,11 +1,12 @@
 """PrivGate: privacy-first AI gateway (OpenAI-style proxy) with a live dashboard."""
-import os, time, uuid
+import json, os, time, uuid
+from typing import Any
 from pathlib import Path
 from fastapi import Depends, FastAPI, Header, HTTPException, Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from . import detectors, providers
+from . import detectors, jsonredact, providers
 from .audit import AuditLog
 from .pipeline import Pipeline
 from .vault import Vault
@@ -44,7 +45,7 @@ def counts(items):
 
 
 def public(items):  # what the browser needs to draw highlights (no weights)
-    return [{k: i[k] for k in ("start", "end", "type", "kind", "original", "sent")} for i in items]
+    return [{k: i[k] for k in ("start", "end", "type", "kind", "original", "sent", "via") if k in i} for i in items]
 
 
 def exposure(items):
@@ -59,6 +60,11 @@ class Msg(BaseModel):
 class ChatReq(BaseModel):
     model: str = "mock"
     messages: list[Msg]
+    date_mode: str | None = None
+
+
+class JsonReq(BaseModel):
+    data: Any
     date_mode: str | None = None
 
 
@@ -142,3 +148,42 @@ def chat(req: ChatReq, response: Response, x_privgate_session: str | None = Head
 @app.get("/v1/audit", dependencies=[Depends(auth)])
 def audit_view(limit: int = 20):
     return {"events": audit.recent(min(max(limit, 1), 100)), "verify": audit.verify()}
+
+
+@app.post("/v1/redact/json", dependencies=[Depends(auth)])
+def redact_json(req: JsonReq, response: Response, x_privgate_session: str | None = Header(default=None)):
+    """Redact string values in any JSON document. Keys and non-string values are left unchanged."""
+    check_mode(req.date_mode)
+    if len(json.dumps(req.data)) > jsonredact.MAX_BYTES:
+        raise HTTPException(413, "JSON is too large (limit 1 MB)")
+    t0 = time.perf_counter()
+    st = pipe.open(x_privgate_session)
+    try:
+        out, items = jsonredact.redact_json(req.data, pipe, st, req.date_mode or pipe.date_mode)
+    except jsonredact.Limits as e:
+        raise HTTPException(422, str(e))
+    pipe.commit(st)
+    ms = round((time.perf_counter() - t0) * 1000, 1)
+    audit.log({"route": "redact_json", "session": audit.session_ref(st.sid), "provider": None,
+               "counts": counts(items), "redaction_ms": ms, "response_flags": 0})
+    response.headers["X-PrivGate-Session"] = st.sid
+    return {"redacted": out, "redactions": [{"type": i["type"], "sent": i["sent"]} for i in items],
+            "items": public(items), "exposure": exposure(items), "timings": {"redact_ms": ms}}
+
+
+@app.post("/v1/restore/json", dependencies=[Depends(auth)])
+def restore_json(req: JsonReq, x_privgate_session: str | None = Header(default=None)):
+    """Put real values back into a JSON document, using the session returned by /v1/redact/json."""
+    if not vault.alive(x_privgate_session):
+        raise HTTPException(404, "Session not found or expired. Send the X-PrivGate-Session value "
+                                 "returned by /v1/redact/json.")
+    t0 = time.perf_counter()
+    st = pipe.open(x_privgate_session)
+    try:
+        out = jsonredact.restore_json(req.data, pipe, st)
+    except jsonredact.Limits as e:
+        raise HTTPException(422, str(e))
+    ms = round((time.perf_counter() - t0) * 1000, 1)
+    audit.log({"route": "restore_json", "session": audit.session_ref(st.sid), "provider": None,
+               "counts": {"direct": 0, "indirect": 0, "by_type": {}}, "redaction_ms": ms, "response_flags": 0})
+    return {"restored": out, "timings": {"restore_ms": ms}}

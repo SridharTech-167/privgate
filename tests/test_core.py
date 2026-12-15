@@ -104,3 +104,49 @@ def test_audit_stores_no_raw_values():
 def test_config_endpoint():
     c = client.get("/api/config").json()
     assert c["providers"]["mock"] is True and "date_mode" in c
+
+
+DOC = {"patient": {"name": "Harshita Annamalai", "email": "harshita@example.in", "phone": "98765 43210"},
+       "company_name": "Acme Textiles",
+       "note": "Raised by Priya, HR lead at the Coimbatore plant, on 12 March.",
+       "count": 3, "active": True, "tags": ["urgent", "hr"]}
+
+
+def test_json_redacts_values_not_keys_and_restores():
+    import json
+    r = client.post("/v1/redact/json", json={"data": DOC, "date_mode": "month"})
+    red = r.json()["redacted"]
+    assert set(red) == set(DOC) and set(red["patient"]) == {"name", "email", "phone"}
+    blob = json.dumps(red)
+    for secret in ("Harshita", "harshita@example.in", "98765", "Priya", "Coimbatore", "12 March"):
+        assert secret not in blob
+    assert red["company_name"] == "Acme Textiles"      # key says company, not a person
+    assert red["count"] == 3 and red["active"] is True  # non-strings untouched
+    sid = r.headers["X-PrivGate-Session"]
+    back = client.post("/v1/restore/json", json={"data": red}, headers={"X-PrivGate-Session": sid}).json()["restored"]
+    assert back == DOC
+
+
+def test_json_field_names_catch_unseen_names():
+    r = client.post("/v1/redact/json", json={"data": {"full_name": "Zxqvl Brontmeyer", "city": "Pune"}}).json()
+    assert r["redacted"]["full_name"].startswith("[PERSON_")
+    assert r["redacted"]["city"] == "Pune"
+
+
+def test_json_limits_and_expired_session():
+    deep = cur = {}
+    for _ in range(40):
+        cur["a"] = {}
+        cur = cur["a"]
+    assert client.post("/v1/redact/json", json={"data": deep}).status_code == 422
+    many = {"items": ["value number %d" % i for i in range(600)]}
+    assert client.post("/v1/redact/json", json={"data": many}).status_code == 422
+    r = client.post("/v1/restore/json", json={"data": {"a": "[PERSON_1]"}}, headers={"X-PrivGate-Session": "nope"})
+    assert r.status_code == 404
+
+
+def test_json_audit_has_no_raw_values():
+    client.post("/v1/redact/json", json={"data": DOC})
+    blob = str(client.get("/v1/audit").json()["events"])
+    for secret in ("Harshita", "harshita@example.in", "Acme"):
+        assert secret not in blob

@@ -44,6 +44,7 @@ def arm_privgate(mode):
     p = Pipeline(v, date_mode=mode)
     detectors.analyzer().analyze(text="warm up", language="en")
     st = p.open(None)  # one session for the whole dataset (consistent tokens and date offset)
+    st.data["__offset__"] = "9"  # fixed so results are reproducible (the gateway picks a random offset per session)
     sent, lat, ok = [], [], []
     for r in recs:
         t0 = time.perf_counter()

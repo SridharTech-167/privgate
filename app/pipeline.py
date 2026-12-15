@@ -83,6 +83,17 @@ class Pipeline:
         out.append(text[cur:])
         return "".join(out), items
 
+    def field(self, text: str, st: State, label: str):
+        """Tokenise a whole value whose field name says what it is (e.g. JSON key "email")."""
+        if len(text.strip()) < 2:
+            return text, []
+        key = st.find(label, text)
+        if not key:
+            key = f"[{label}_{st.counter(label)}]"
+            st.new[key] = text
+        return key, [{"start": 0, "end": len(text), "type": label, "kind": "direct", "original": text,
+                      "sent": key, "before_w": 3.0, "after_w": 0.0, "via": "field"}]
+
     def redact(self, text: str, st: State, report: list, date_mode: str | None = None) -> str:
         out, items = self.analyze(text, st, date_mode)
         report += [{"type": i["type"], "sent": i["sent"]} for i in items]
