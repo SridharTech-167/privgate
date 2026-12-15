@@ -1,6 +1,6 @@
 # PrivGate: a privacy-first AI gateway
 
-**Live demo:** [LIVE_LINK_HERE](LIVE_LINK_HERE) &nbsp;|&nbsp; **Docs:** [architecture](docs/architecture.md), [threat model](docs/threat-model.md), [privacy metrics](docs/privacy-metrics.md)
+**Live demo:** [LIVE_LINK_HERE](https://privgate-8unf.onrender.com/) &nbsp;|&nbsp; **Docs:** [architecture](docs/architecture.md), [threat model](docs/threat-model.md), [privacy metrics](docs/privacy-metrics.md)
 
 Team Tech Dynamo (Sridhar V, Surya V, Thirumalaivasan N). ActTrident AI Hackathon 2026, Open Innovation track.
 
