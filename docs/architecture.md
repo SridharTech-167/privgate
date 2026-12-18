@@ -42,7 +42,7 @@ Steps for `POST /v1/chat/completions`:
 |---|---|
 | `app/main.py` | HTTP API, optional bearer-key check, provider allowlist, audit calls, static dashboard |
 | `app/pipeline.py` | The pipeline: open session, analyse text, tokenise whole fields, commit, restore, scan reply |
-| `app/detectors.py` | Presidio analyzer with custom recognisers (Indian phone, Aadhaar, PAN, employee ID) and a name list |
+| `app/detectors.py` | Presidio analyzer with custom recognisers (Indian phone and landline, Aadhaar, PAN, employee ID, voter ID, passport, IFSC, bank account, PIN code) and a name list |
 | `app/generalise.py` | Role lookup table, site rule, date detection, date shifting, month-only hints |
 | `app/jsonredact.py` | Walks a JSON document and redacts string values; uses field names as hints |
 | `app/vault.py` | Encrypted per-session storage of original values, with expiry |
