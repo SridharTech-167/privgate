@@ -42,9 +42,9 @@ Python, FastAPI, Microsoft Presidio with spaCy, Fernet encryption, SQLite, Docke
 
 ## What is implemented
 
-**Built and tested (15 automated tests)**
+**Built and tested (18 automated tests)**
 - OpenAI-style gateway: `POST /v1/chat/completions`, plus `POST /v1/redact`.
-- Direct-identifier detection with Presidio plus custom recognisers for Indian phone numbers, Aadhaar, PAN and employee IDs, and a built-in name list.
+- Direct-identifier detection with Presidio plus custom recognisers for Indian phone and landline numbers, Aadhaar, PAN, employee IDs, voter ID, passport, IFSC code, bank account and PIN code (the last three count only when a context word such as "account" or "PIN" is nearby), and a built-in name list.
 - Indirect-detail handling: job roles and work sites are generalised; dates are either shifted by a hidden offset or reduced to the month.
 - Encrypted per-session vault with expiry, and exact restoration of the original values.
 - JSON support: `POST /v1/redact/json` and `POST /v1/restore/json`. Only text values change; field names such as `email` or `phone` are used as hints.
