@@ -348,8 +348,8 @@ python bench/run_benchmark.py</pre>
 "use strict";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const NAMES={PERSON:"Person name",EMAIL:"Email address",PHONE:"Phone number",LOCATION:"Place",AADHAAR:"Aadhaar number",PAN:"PAN",EMPLOYEE_ID:"Employee ID",CARD:"Card number",IP:"IP address",ROLE:"Job role",SITE:"Work site",DATE:"Date"};
-const BY={PERSON:"Name recogniser",EMAIL:"Presidio",PHONE:"Presidio and custom pattern",LOCATION:"Presidio",AADHAAR:"Custom pattern",PAN:"Custom pattern",EMPLOYEE_ID:"Custom pattern",CARD:"Presidio",IP:"Presidio",ROLE:"Role lookup",SITE:"Site rule",DATE:"Date rule"};
+const NAMES={PERSON:"Person name",EMAIL:"Email address",PHONE:"Phone number",LOCATION:"Place",AADHAAR:"Aadhaar number",PAN:"PAN",EMPLOYEE_ID:"Employee ID",CARD:"Card number",IP:"IP address",ROLE:"Job role",SITE:"Work site",DATE:"Date",VOTER_ID:"Voter ID",PASSPORT:"Passport number",IFSC:"IFSC code",ACCOUNT:"Bank account number",PINCODE:"PIN code"};
+const BY={PERSON:"Name recogniser",EMAIL:"Presidio",PHONE:"Presidio and custom pattern",LOCATION:"Presidio",AADHAAR:"Custom pattern",PAN:"Custom pattern",EMPLOYEE_ID:"Custom pattern",CARD:"Presidio",IP:"Presidio",ROLE:"Role lookup",SITE:"Site rule",DATE:"Date rule",VOTER_ID:"Custom pattern",PASSPORT:"Custom pattern with context",IFSC:"Custom pattern",ACCOUNT:"Custom pattern with context",PINCODE:"Custom pattern with context"};
 const PRESETS=[
  {k:"HR complaint",t:"Summarise the complaint from Priya, HR lead at the Coimbatore plant, filed 12 March. Contact: priya@acme.in, 98765 43210."},
  {k:"Hospital incident",t:"Draft a follow-up note on the incident report filed by Kishore Natarajan, doctor at the Mumbai clinic on February 9. Staff ID EMP-2584."},

@@ -150,3 +150,39 @@ def test_json_audit_has_no_raw_values():
     blob = str(client.get("/v1/audit").json()["events"])
     for secret in ("Harshita", "harshita@example.in", "Acme"):
         assert secret not in blob
+
+
+def _fresh(mode="month"):
+    from app.pipeline import Pipeline
+    v = Vault(os.path.join(tempfile.mkdtemp(), "t.db"), Fernet.generate_key().decode())
+    p = Pipeline(v, date_mode=mode)
+    return p, p.open(None)
+
+
+def test_numeric_dates_month_and_shift():
+    for text in ("Filed on 12/03/2026.", "Joined on 03-01-2025.", "Due 7.8.2026."):
+        p, st = _fresh("month")
+        out, _ = p.analyze(text, st)
+        assert "2026" not in out and "2025" not in out and p.restore(out, st) == text
+    assert generalise.shift_date_text("12/03/2026", 9) == "21/03/2026"
+    p, st = _fresh("shift")
+    out, _ = p.analyze("Filed on 12/03/2026.", st)
+    assert "12/03/2026" not in out and p.restore(out, st) == "Filed on 12/03/2026."
+
+
+def test_more_indian_ids_need_their_context_words():
+    p, st = _fresh()
+    for text, secret in [("Voter ID ABC1234567 provided.", "ABC1234567"), ("Passport K1234567 provided.", "K1234567"),
+                         ("IFSC SBIN0001234 noted.", "SBIN0001234"), ("Account number 123456789012 noted.", "123456789012"),
+                         ("Call (044) 2345 6789 today.", "2345 6789"), ("Address PIN 641002.", "641002")]:
+        out, _ = p.analyze(text, st)
+        assert secret not in out, text
+    out, _ = p.analyze("Order 123456789012 shipped, code K1234567.", st)  # no context word: left alone
+    assert "123456789012" in out and "K1234567" in out
+
+
+def test_more_roles_sites_and_names():
+    p, st = _fresh()
+    out, _ = p.analyze("The Chief Operating Officer visited the Chennai head office with Meera and Dilip.", st)
+    for secret in ("Chief Operating Officer", "Chennai head office", "Meera", "Dilip"):
+        assert secret not in out
